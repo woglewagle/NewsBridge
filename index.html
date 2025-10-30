@@ -1,0 +1,2293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📰 AI 뉴스 토픽 전략 대시보드 (V32 - 중앙 워드 클라우드 & 안정화)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        :root {
+            /* Design Palette: MINIMAL INFO - Primary Blue & Neutral Grey */
+            --primary-color: #1a73e8; /* Google Blue - Main Accent */
+            --secondary-color: #4285f4; /* Lighter Blue - Hover/Secondary */
+            --accent-color: var(--primary-color); /* 포인트 색상을 메인 블루로 통일 */
+            --bg-color: #F8F9FA; /* Lightest Grey Background */
+            --card-bg: #ffffff; /* Pure White Card BG */
+            --text-dark: #202124; /* Dark Text */
+            --text-light: #5F6368; /* Grey Text for secondary info */
+            
+            --male-color: #4682B4; /* Steel Blue */
+            --female-color: #C64A6E; /* Muted Red-Pink */
+            --views-color: var(--primary-color); 
+            
+            --shadow-strong: 0 4px 12px rgba(0, 0, 0, 0.08); /* 섀도우 최소화 */
+            --shadow-light: 0 1px 4px rgba(0, 0, 0, 0.05); 
+
+            /* 키워드 색상 - 통일 */
+            --kw-high-color: var(--primary-color); 
+            --kw-mid-color: #4285f4; 
+            --kw-low-color: #707070; /* Grey */
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+            font-size: 16px; 
+            overflow-x: hidden;
+            font-weight: 400; 
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* --- Header (Clean & Modern) --- */
+        .dashboard-header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            padding: 35px 0;
+            margin-bottom: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .dashboard-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.05) 50%, transparent 70%);
+            opacity: 0.6;
+        }
+        
+        .header-content {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .dashboard-header h1 {
+            color: white;
+            font-size: 2.8em;
+            font-weight: 800;
+            margin: 0;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .dashboard-header h1 i {
+            color: #e74c3c;
+            font-size: 1.2em;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+            animation: glow 3s ease-in-out infinite;
+        }
+        
+        @keyframes glow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        .meta-info {
+            font-size: 0.95em;
+            color: rgba(255, 255, 255, 0.9);
+            text-align: right;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* --- Category Buttons (Horizontal Scroll) --- */
+        .category-buttons {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 8px;
+            margin-bottom: 25px;
+            overflow-x: auto;
+            padding: 10px 0;
+            scrollbar-width: thin;
+            scrollbar-color: var(--primary-color) transparent;
+        }
+        
+        .category-buttons::-webkit-scrollbar {
+            height: 6px;
+        }
+        
+        .category-buttons::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        .category-buttons::-webkit-scrollbar-thumb {
+            background-color: var(--primary-color);
+            border-radius: 3px;
+        }
+        
+        .category-btn {
+            background-color: var(--bg-color); 
+            color: var(--text-light);
+            border: 1px solid #DCDCDC; 
+            padding: 8px 16px;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            font-weight: 500;
+            box-shadow: none;
+            font-size: 0.95em;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .category-btn:hover {
+            background-color: #EAEAEA;
+            color: var(--text-dark);
+        }
+        .category-btn.active {
+            background-color: var(--primary-color); 
+            color: var(--card-bg); 
+            border-color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        /* --- Panel Base Styles (Card Style) --- */
+        .dashboard-panel {
+            background-color: var(--card-bg);
+            border-radius: 8px; 
+            box-shadow: var(--shadow-strong);
+            padding: 30px; 
+            margin-bottom: 25px;
+            border: 1px solid #E0E0E0; 
+        }
+        
+        /* Panel Header */
+        .panel-header {
+            margin-bottom: 20px;
+            border-bottom: 2px solid #EEE; 
+            padding-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .panel-header h2 {
+            font-size: 1.8em; 
+            font-weight: 700;
+            margin: 0;
+        }
+        .panel-header h2 i {
+            color: var(--primary-color);
+            margin-right: 8px;
+        }
+
+        /* Back Button */
+        .back-btn {
+            background-color: #F0F0F0; 
+            color: var(--text-dark);
+            padding: 8px 15px;
+            border-radius: 6px;
+            border: 1px solid #DDD;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        .back-btn:hover {
+            background-color: #E0E0E0;
+        }
+        
+        /* --- Detail Grid Layout --- */
+        .detail-content {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr; 
+            gap: 25px; 
+        }
+        
+        /* --- Metrics Group (Simplified) --- */
+        .detail-metrics-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+        .detail-metric-item {
+            background-color: #F8F8F8; 
+            border: 1px solid #EAEAEA; 
+            padding: 20px;
+            border-radius: 6px;
+            box-shadow: none; 
+        }
+        .detail-metric-label { 
+            color: var(--text-light);
+            font-weight: 500;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+        .detail-metric-value { 
+            color: var(--views-color); 
+            font-size: 2.2em; 
+            font-weight: 900;
+        }
+        .detail-metric-subtext {
+            font-size: 0.8em;
+            color: #AAAAAA;
+        }
+        .detail-metric-label i {
+             color: var(--primary-color);
+        }
+
+        /* --- Keyword Section (Word Cloud Container) --- */
+        .detail-keyword-section {
+            padding: 25px;
+            background-color: var(--card-bg); 
+            border: 1px solid #E0E0E0; 
+            box-shadow: var(--shadow-light); 
+            border-radius: 6px;
+            height: 400px; /* 높이 고정 */
+            position: relative;
+        }
+        .detail-keyword-section h3 {
+            color: var(--text-dark);
+            border-bottom: 1px solid #DCDCDC; 
+            font-size: 1.5em; 
+            padding-bottom: 10px;
+            margin-top: 0;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+        
+        /* --- Word Cloud Styles --- */
+        .keyword-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            position: absolute;
+            top: 55px; /* 헤더 공간만큼 내림 */
+            left: 0; 
+            width: 100%;
+            height: calc(100% - 75px); 
+        }
+        .keyword-item {
+            display: inline-block;
+            position: absolute;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 4px;
+            white-space: nowrap;
+            cursor: default;
+            transition: all 0.3s ease;
+        }
+        .kw-high { 
+            font-size: 2.2em; 
+            color: var(--kw-high-color);
+            background-color: var(--kw-high-color)15;
+            border: 1px solid var(--kw-high-color)50;
+        }
+        .kw-mid { 
+            font-size: 1.5em; 
+            color: var(--kw-mid-color);
+            background-color: var(--kw-mid-color)10;
+        }
+        .kw-low { 
+            font-size: 1.0em; 
+            color: var(--kw-low-color);
+        }
+        
+        /* --- AI Recommendation Section (Clean White) --- */
+        .ai-recommendation-section {
+            padding: 20px;
+            background-color: var(--card-bg); 
+            border: 1px solid #E0E0E0;
+            border-radius: 6px;
+            box-shadow: var(--shadow-light);
+            margin-top: 25px;
+        }
+        .ai-recommendation-section h3 {
+            font-size: 1.6em;
+            color: var(--primary-color);
+            border-bottom: 1px solid #DDD; 
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+        .ai-material-item {
+            background-color: #F9F9F9; 
+            border: 1px solid #EAEAEA;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            transition: box-shadow 0.2s;
+        }
+        .ai-material-item:hover {
+            box-shadow: 0 0 8px rgba(26, 115, 232, 0.1); 
+        }
+        .material-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+        .material-title {
+            font-weight: 700;
+            font-size: 1.15em;
+            color: var(--text-dark);
+            flex-grow: 1;
+        }
+        .material-tags {
+            margin-bottom: 10px;
+        }
+        .material-tag {
+            display: inline-block;
+            font-size: 0.8em;
+            padding: 3px 8px;
+            border-radius: 3px;
+            margin-right: 5px;
+            margin-bottom: 5px;
+            background-color: #E8F0FE; 
+            color: var(--primary-color);
+            border: 1px solid #D2E3FC;
+        }
+        .material-tag.key-tag {
+            background-color: var(--primary-color);
+            color: var(--card-bg);
+            font-weight: 500;
+        }
+
+        /* [V32] 인사이트 버튼 스타일 (Primary Blue) */
+        .insight-btn {
+            background-color: var(--primary-color); 
+            color: #ffffff;
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s;
+            white-space: nowrap;
+        }
+        .insight-btn:hover {
+            background-color: var(--secondary-color);
+        }
+        .material-insight {
+            background-color: #E8F0FE; 
+            border: 1px solid var(--primary-color); 
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: #333;
+        }
+        .material-insight strong {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--primary-color);
+        }
+        .material-insight p {
+            margin: 5px 0;
+            padding-left: 10px;
+            position: relative;
+        }
+        .material-insight p::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: var(--primary-color);
+        }
+
+        /* --- Summary Panel (Enhanced) --- */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 25px;
+        }
+        .summary-stats {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        
+        /* Summary Top Highlights */
+        .summary-highlights {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .highlight-card {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: var(--shadow-strong);
+            position: relative;
+            overflow: hidden;
+        }
+        .highlight-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .highlight-card i {
+            font-size: 2.5em;
+            opacity: 0.3;
+            position: absolute;
+            right: 20px;
+            top: 20px;
+        }
+        .highlight-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        .highlight-value {
+            font-size: 2.8em;
+            font-weight: 900;
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        .highlight-subtext {
+            font-size: 0.85em;
+            opacity: 0.8;
+        }
+        
+        /* Category Performance Grid */
+        .category-performance-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .category-card {
+            background: white;
+            border: 1px solid #E0E0E0;
+            border-radius: 8px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+        .category-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(26, 115, 232, 0.15);
+            border-color: var(--primary-color);
+        }
+        .category-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+        .category-card-title {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: var(--text-dark);
+            flex: 1;
+        }
+        .category-rank-badge {
+            background: var(--primary-color);
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .category-card-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .category-stat {
+            text-align: center;
+            padding: 10px;
+            background: #F8F9FA;
+            border-radius: 6px;
+        }
+        .category-stat-label {
+            font-size: 0.8em;
+            color: var(--text-light);
+            margin-bottom: 5px;
+        }
+        .category-stat-value {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+        .category-mini-chart {
+            height: 6px;
+            background: #EEEEEE;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        .category-mini-chart-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+        .category-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+        .category-mini-tag {
+            background: #E8F0FE;
+            color: var(--primary-color);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 500;
+        }
+        
+        /* 시간 필터 버튼 */
+        .time-filter-btn {
+            background: white;
+            border: 2px solid #E0E0E0;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: 600;
+            color: var(--text-dark);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .time-filter-btn:hover {
+            border-color: var(--primary-color);
+            background: #f8f9fa;
+        }
+        .time-filter-btn.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+            box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3);
+        }
+        .time-filter-btn i {
+            font-size: 1.1em;
+        }
+        
+        /* 필터 칩 스타일 (중복 선택 가능) */
+        .filter-chip {
+            background: white;
+            border: 2px solid #E0E0E0;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+            color: var(--text-dark);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .filter-chip:hover {
+            border-color: var(--primary-color);
+            background: #f0f7ff;
+        }
+        .filter-chip.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+            box-shadow: 0 2px 8px rgba(26, 115, 232, 0.3);
+        }
+        .filter-chip i {
+            font-size: 0.9em;
+        }
+
+        .rank-chart-container {
+            padding: 25px;
+            background-color: var(--card-bg); 
+            border: 1px solid #E0E0E0; 
+            box-shadow: var(--shadow-light);
+            border-radius: 6px;
+        }
+        .rank-chart-container h3 {
+            border-bottom: 1px solid #DCDCDC;
+            font-size: 1.5em;
+            font-weight: 700;
+            margin-top: 0;
+            padding-bottom: 10px;
+        }
+        .chart-item {
+            margin-bottom: 15px;
+        }
+        .bar-wrapper {
+            height: 18px;
+            background-color: #EEEEEE; 
+            border-radius: 4px;
+            margin-top: 5px;
+            position: relative;
+        }
+        .bar-fill { 
+            height: 100%;
+            background-color: var(--primary-color); /* 단색 Blue */
+            border-radius: 4px;
+            transition: width 0.5s ease-out;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            overflow: hidden;
+        }
+        .bar-value { 
+            color: var(--text-dark);
+            font-size: 0.9em;
+            font-weight: 700;
+            position: absolute;
+            right: 10px;
+            line-height: 18px;
+        }
+        
+        /* --- Ratio Chart (Circle) --- */
+        .ratio-chart-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 10px 0;
+        }
+        .ratio-chart {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .ratio-chart-text {
+            position: absolute;
+            font-size: 0.8em;
+            font-weight: 700;
+            color: var(--card-bg); 
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+        }
+        .gender-ratio-value {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+
+        /* --- Media Query for Mobile --- */
+        @media (max-width: 900px) {
+            .detail-content, .summary-grid {
+                grid-template-columns: 1fr; 
+            }
+            .detail-metrics-group {
+                grid-template-columns: 1fr;
+            }
+            .dashboard-header h1 {
+                font-size: 1.8em;
+            }
+            .panel-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .back-btn {
+                margin-top: 10px;
+            }
+            .detail-keyword-section {
+                height: 300px; /* 모바일에서 높이 조정 */
+            }
+            
+            /* 헤더 반응형 */
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+            
+            .dashboard-header h1 {
+                font-size: 2.2em;
+                flex-direction: column;
+                gap: 8px;
+            }
+            
+            .dashboard-header h1 span:last-child {
+                font-size: 0.5em !important;
+                margin-left: 0 !important;
+            }
+            
+            .meta-info {
+                text-align: center;
+            }
+        }
+        
+    </style>
+</head>
+<body>
+
+<div class="dashboard-header">
+    <div class="header-content">
+        <h1>
+            <i class="fas fa-fire"></i> 
+            <span style="color: white; font-weight: 900;">News Bridge</span>
+            <span style="font-size: 0.35em; font-weight: 400; color: rgba(255,255,255,0.8); margin-left: 15px; letter-spacing: 1px;">2025 신문과 방송 독자 데이터 분석 아이디어 경진대회</span>
+        </h1>
+        <div class="meta-info">
+            <div style="display: flex; flex-direction: column; gap: 5px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-calendar-alt" style="font-size: 0.9em;"></i>
+                    <span><strong>활용 데이터:</strong> 2023.07 ~ 2025.08</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-sync-alt" style="font-size: 0.9em;"></i>
+                    <span><strong>업데이트:</strong> 2025.10.27</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="container">
+    
+    <div class="category-buttons" id="category-btns">
+        </div>
+
+    <div id="loading-spinner-area" style="text-align: center; display: block;">
+        <div class="spinner" style="border: 4px solid #f3f3f3; border-top: 4px solid var(--primary-color); border-radius: 50%; width: 40px; height: 40px; animation: spin 2s linear infinite; margin: 20px auto;"></div>
+        <style>
+            @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
+        </style>
+        <p style="color: var(--text-light); padding-top: 10px;">
+            데이터를 로딩 중입니다...
+        </p>
+    </div>
+
+    <div id="summary-panel" class="dashboard-panel" style="display: none;">
+        <!-- 전체 요약 내용이 여기에 동적으로 추가됩니다 -->
+    </div>
+
+    <div id="detail-panel" class="dashboard-panel" style="display: none;">
+        <!-- 상세 내용이 여기에 동적으로 추가됩니다 -->
+    </div>
+    
+</div>
+
+<script>
+    // ----------------------------------------------------------------------
+    // [상수 선언] - V32 색상 팔레트 반영
+    // ----------------------------------------------------------------------
+    const PRIMARY_COLOR = '#1a73e8'; // Blue
+    const SECONDARY_COLOR = '#4285f4'; 
+    const ACCENT_COLOR = PRIMARY_COLOR; // 통일
+    const VIEWS_COLOR = PRIMARY_COLOR; 
+    const TEXT_DARK = '#202124';
+    const TEXT_LIGHT = '#5F6368'; // Grey Text for secondary info - 추가!
+    const MALE_COLOR = '#4682B4'; 
+    const FEMALE_COLOR = '#C64A6E'; 
+    
+    // CSV Data (가상 데이터 - 23개 카테고리 전체 포함)
+    const csvData = `category,avg_views,article_count,male_ratio,female_ratio,0-12,13-18,19-24,25-29,30-34,35-39,40-44,45-49,50-54,55-59,60-,전체
+커버스토리,567.53,254,1.87,2.9,0.01,2.08,3.49,2.46,1.42,0.93,1.05,1.01,0.68,0.33,0.3,18.53
+빅카인즈,520.28,89,2.45,1.95,0,0.65,3.12,2.87,1.89,1.34,1.23,0.98,0.74,0.45,0.28,16.60
+산업・정책,445.67,127,2.78,2.22,0.01,0.89,2.45,2.13,1.76,1.67,1.54,1.32,1.08,0.78,0.59,16.22
+취재기·제작기,425.96,205,1.77,2.71,0.02,0.59,1.88,2.25,1.89,1.42,1.56,1.26,1.01,0.67,0.88,13.43
+기획연재,398.65,133,2.09,2.94,0.01,1.42,3.78,2.34,1.56,1.24,1.15,1.17,1.02,1.02,0.64,15.08
+지금 언론계에선,387.23,168,2.13,2.47,0.01,1.23,2.89,2.67,1.78,1.45,1.35,1.18,0.95,0.62,0.48,16.84
+미디어포럼,362.45,94,2.34,1.88,0,0.78,2.23,2.45,1.98,1.56,1.43,1.23,0.89,0.67,0.45,15.67
+미디어 월드 와이드,341.78,76,1.89,2.33,0.01,0.67,2.12,2.34,1.67,1.23,1.45,1.12,0.98,0.56,0.43,14.57
+집중점검,325.43,152,1.49,2.58,0.01,1.95,3.07,1.86,1.02,0.8,1.02,0.87,0.79,0.41,0.38,12.18
+재단소식,312.67,87,1.98,2.45,0,0.89,2.45,2.56,1.78,1.34,1.21,0.98,0.76,0.45,0.34,14.76
+미디어현장,298.54,142,2.38,2.41,0.01,1.16,2.71,2.3,1.64,1.29,1.43,1.2,1.26,0.7,0.68,14.37
+테크,285.76,103,2.67,1.89,0,0.78,2.89,2.78,1.89,1.45,1.23,0.98,0.67,0.43,0.32,15.92
+카드뉴스,274.89,134,1.76,2.78,0.01,1.45,3.12,2.34,1.56,1.12,1.08,0.89,0.67,0.45,0.29,14.76
+신문과방송,267.53,98,2.16,2.34,0.01,0.78,2.12,2.45,1.89,1.56,1.43,1.23,0.89,0.67,0.45,15.41
+한국언론진흥재단 소식,256.34,67,2.23,2.11,0,0.89,2.34,2.67,1.78,1.45,1.34,1.12,0.89,0.58,0.41,15.70
+독자가 본 언론,245.74,89,1.89,2.56,0.01,1.23,2.67,2.34,1.67,1.23,1.34,1.15,0.89,0.58,0.41,15.37
+미디어비평,234.4,76,2.12,2.34,0,0.78,2.23,2.45,1.78,1.34,1.21,0.98,0.76,0.45,0.34,14.46
+신방에서 알려주는,223.89,112,2.34,2.23,0.01,1.12,2.45,2.56,1.67,1.23,1.34,1.15,0.89,0.58,0.41,15.58
+미디어·AI트렌드,212.45,158,1.69,2.4,0,0.74,2.36,2.3,1.7,1.23,1.19,1.03,0.84,0.5,0.39,12.27
+미디어 人사이드,198.67,32,2.16,3.07,0.02,0.36,2.33,3.6,2.28,1.84,1.65,1.4,0.99,0.51,0.72,15.69
+미디어 리뷰,187.34,45,2.12,2.34,0,0.89,2.23,2.45,1.67,1.45,1.23,1.12,0.89,0.67,0.43,15.02
+글로벌 미디어 현장,176.54,56,1.42,1.78,0.01,0.9,1.88,2.11,1.44,0.85,1.09,0.82,0.72,0.4,0.43,12.85
+아이디어스,165.23,78,1.79,2.88,0,1.41,2.67,2.56,1.58,1.2,1.14,1.44,0.88,0.56,0.53,13.99
+`; 
+
+    // 시간대별 트렌딩 뉴스 데이터 (가상)
+    const trendingNews = {
+        'today': [
+            { title: 'ChatGPT-5 공개, AI 뉴스 제작 혁명 예고', category: '미디어·AI트렌드', views: 8520, time: '2시간 전', keywords: ['AI', 'ChatGPT', '자동화'] },
+            { title: 'MZ세대가 선택한 미디어 플랫폼 TOP 3', category: '커버스토리', views: 7340, time: '4시간 전', keywords: ['MZ세대', '플랫폼', '트렌드'] },
+            { title: '유튜브 숏폼 vs 틱톡, 광고 수익 비교 분석', category: '아이디어스', views: 6890, time: '5시간 전', keywords: ['숏폼', '광고', '수익'] },
+            { title: '방송국 PD 퇴사율 30% 급증, 왜?', category: '미디어 人사이드', views: 5420, time: '7시간 전', keywords: ['퇴사', 'PD', '방송국'] },
+        ],
+        'week': [
+            { title: '넷플릭스 구독료 또 인상, 이용자 반응은?', category: '커버스토리', views: 25600, time: '2일 전', keywords: ['넷플릭스', '구독료', 'OTT'] },
+            { title: 'AI 기자가 쓴 기사, 인간과 차이 없다', category: '미디어·AI트렌드', views: 23400, time: '3일 전', keywords: ['AI기자', '자동화', '미래'] },
+            { title: '10대들의 뉴스 소비, 인스타그램이 1위', category: '집중점검', views: 21800, time: '4일 전', keywords: ['10대', 'SNS', '인스타그램'] },
+            { title: '여성 방송인 성차별 고발 잇따라', category: '미디어현장', views: 19200, time: '5일 전', keywords: ['성차별', '방송인', '고발'] },
+        ],
+        'month': [
+            { title: '2024 미디어 트렌드 결산: 숏폼의 시대', category: '기획연재', views: 54300, time: '2주 전', keywords: ['숏폼', '트렌드', '2024'] },
+            { title: '글로벌 미디어 기업 M&A 열풍', category: '글로벌 미디어 현장', views: 48900, time: '3주 전', keywords: ['M&A', '글로벌', '기업'] },
+            { title: '다큐멘터리 제작비 10억 시대 개막', category: '취재기·제작기', views: 42100, time: '3주 전', keywords: ['다큐', '제작비', '투자'] },
+            { title: '미디어 규제 완화, 업계 반응 엇갈려', category: '집중점검', views: 38700, time: '4주 전', keywords: ['규제', '정책', '완화'] },
+        ]
+    };
+
+    // 연령대별 관심 키워드 (가상)
+    const ageInterests = {
+        '10대': {
+            keywords: ['숏폼', '틱톡', '유튜브쇼츠', '챌린지', '밈', 'K-POP', '게임방송'],
+            topNews: [
+                { title: '요즘 10대가 보는 유튜버 TOP 10', views: 12400, category: '커버스토리' },
+                { title: '틱톡 챌린지 열풍, Z세대 문화 코드', views: 11200, category: '아이디어스' },
+                { title: '게임 방송 BJ, 연예인 제치고 인기', views: 9800, category: '미디어현장' }
+            ]
+        },
+        '20대': {
+            keywords: ['크리에이터', '스타트업', '부업', '재테크', 'NFT', '메타버스', '넷플릭스'],
+            topNews: [
+                { title: '20대 크리에이터 수익, 월 500만원 돌파', views: 18600, category: '아이디어스' },
+                { title: 'MZ세대의 미디어 소비 패턴 분석', views: 16400, category: '미디어·AI트렌드' },
+                { title: '유튜브로 월급보다 많이 번다, 20대 부업 트렌드', views: 14200, category: '커버스토리' }
+            ]
+        },
+        '30대': {
+            keywords: ['육아', '워라밸', '재택근무', '부동산', '커리어', '자기계발', '건강'],
+            topNews: [
+                { title: '30대 여성의 커리어와 육아, 양립 가능할까?', views: 15800, category: '미디어 人사이드' },
+                { title: '재택근무 시대, 미디어 업계 근무 환경 변화', views: 13600, category: '미디어현장' },
+                { title: '워라밸 중시하는 30대, 방송사도 변한다', views: 12400, category: '집중점검' }
+            ]
+        },
+        '40대': {
+            keywords: ['정치', '경제', '부동산', '교육', '건강', '투자', '은퇴준비'],
+            topNews: [
+                { title: '40대가 본 미디어 정책 변화', views: 14200, category: '집중점검' },
+                { title: '중년 방송인의 제2의 인생, 유튜브 진출', views: 12800, category: '미디어 人사이드' },
+                { title: '은퇴 후 미디어 창업, 성공 가능성은?', views: 11400, category: '기획연재' }
+            ]
+        },
+        '50대이상': {
+            keywords: ['건강', '여행', '취미', '손주', '노후', '종교', '봉사'],
+            topNews: [
+                { title: '50+ 세대를 위한 미디어 콘텐츠 급증', views: 10600, category: '기획연재' },
+                { title: '실버 크리에이터 시대, 유튜브에서 꽃피다', views: 9200, category: '아이디어스' },
+                { title: '중장년층의 뉴스 소비, TV에서 모바일로', views: 8400, category: '미디어현장' }
+            ]
+        }
+    };
+
+    // 성별 관심사 (가상)
+    const genderInterests = {
+        'male': {
+            keywords: ['스포츠', '게임', '테크', '정치', '경제', '자동차', 'IT'],
+            topNews: [
+                { title: '남성이 선호하는 미디어 콘텐츠 분석', views: 16800, category: '미디어·AI트렌드' },
+                { title: '스포츠 중계 혁명, AI 해설 도입', views: 15200, category: '커버스토리' },
+                { title: '게임 방송 시장 규모 1조 돌파', views: 13600, category: '아이디어스' }
+            ]
+        },
+        'female': {
+            keywords: ['뷰티', '패션', '육아', '요리', '건강', '라이프스타일', '드라마'],
+            topNews: [
+                { title: '여성이 만드는 미디어 콘텐츠의 힘', views: 19400, category: '미디어 人사이드' },
+                { title: '뷰티 크리에이터 영향력, 광고 시장 변화', views: 17800, category: '아이디어스' },
+                { title: '여성 방송인 처우 개선, 어디까지 왔나', views: 16200, category: '미디어현장' }
+            ]
+        }
+    }; 
+
+    // 카테고리별 추천 키워드 및 AI 추천 뉴스 소재 - 23개 카테고리 전체
+    const categoryKeywords = {
+        '커버스토리': [{k:'심층보도', w:'high'}, {k:'화제의중심', w:'high'}, {k:'사회이슈', w:'mid'}, {k:'독점취재', w:'mid'}, {k:'심층분석', w:'low'}, {k:'대중문화', w:'low'}, {k:'이슈추적', w:'high'}],
+        '빅카인즈': [{k:'빅데이터', w:'high'}, {k:'데이터분석', w:'high'}, {k:'AI활용', w:'mid'}, {k:'정보검색', w:'mid'}, {k:'트렌드추적', w:'low'}, {k:'언론빅데이터', w:'low'}, {k:'뉴스분석', w:'mid'}],
+        '산업・정책': [{k:'미디어정책', w:'high'}, {k:'방송정책', w:'high'}, {k:'언론규제', w:'mid'}, {k:'디지털정책', w:'mid'}, {k:'콘텐츠산업', w:'low'}, {k:'OTT정책', w:'low'}, {k:'플랫폼규제', w:'mid'}],
+        '취재기·제작기': [{k:'다큐제작', w:'high'}, {k:'비하인드컷', w:'mid'}, {k:'편집노하우', w:'high'}, {k:'카메라기술', w:'low'}, {k:'촬영기법', w:'low'}, {k:'음향제작', w:'mid'}, {k:'후반작업', w:'mid'}],
+        '기획연재': [{k:'시리즈물', w:'high'}, {k:'미디어역사', w:'low'}, {k:'장기탐사', w:'mid'}, {k:'독자Q&A', w:'high'}, {k:'특별기획', w:'mid'}, {k:'인문학', w:'low'}, {k:'문화사', w:'low'}],
+        '지금 언론계에선': [{k:'언론계동향', w:'high'}, {k:'미디어트렌드', w:'high'}, {k:'업계소식', w:'mid'}, {k:'언론계이슈', w:'mid'}, {k:'미디어현황', w:'low'}, {k:'언론인동향', w:'low'}, {k:'업계변화', w:'mid'}],
+        '미디어포럼': [{k:'미디어토론', w:'high'}, {k:'포럼세미나', w:'mid'}, {k:'학술회의', w:'high'}, {k:'미디어컨퍼런스', w:'mid'}, {k:'전문가토론', w:'low'}, {k:'미디어세미나', w:'low'}, {k:'업계포럼', w:'mid'}],
+        '미디어 월드 와이드': [{k:'글로벌미디어', w:'high'}, {k:'해외트렌드', w:'high'}, {k:'국제동향', w:'mid'}, {k:'해외시장', w:'mid'}, {k:'글로벌플랫폼', w:'low'}, {k:'국제협력', w:'low'}, {k:'해외정책', w:'mid'}],
+        '집중점검': [{k:'정책개정', w:'high'}, {k:'법률이슈', w:'mid'}, {k:'시청률분석', w:'high'}, {k:'광고시장', w:'low'}, {k:'업계동향', w:'low'}, {k:'규제변화', w:'high'}, {k:'팩트체크', w:'mid'}],
+        '재단소식': [{k:'재단공지', w:'high'}, {k:'행사소식', w:'mid'}, {k:'사업안내', w:'high'}, {k:'공모사업', w:'mid'}, {k:'교육과정', w:'low'}, {k:'지원사업', w:'low'}, {k:'재단활동', w:'mid'}],
+        '미디어현장': [{k:'방송제작', w:'mid'}, {k:'뉴스룸', w:'high'}, {k:'현장스케치', w:'mid'}, {k:'기사뒷이야기', w:'high'}, {k:'보도실무', w:'low'}, {k:'실무교육', w:'low'}, {k:'취재일지', w:'mid'}],
+        '테크': [{k:'미래기술', w:'high'}, {k:'방송기술', w:'mid'}, {k:'신기술', w:'high'}, {k:'기술혁신', w:'mid'}, {k:'디지털혁신', w:'low'}, {k:'기술동향', w:'low'}, {k:'첨단기술', w:'mid'}],
+        '카드뉴스': [{k:'인포그래픽', w:'high'}, {k:'비주얼뉴스', w:'high'}, {k:'카드뉴스제작', w:'mid'}, {k:'시각화', w:'mid'}, {k:'모바일콘텐츠', w:'low'}, {k:'SNS콘텐츠', w:'low'}, {k:'그래픽디자인', w:'mid'}],
+        '신문과방송': [{k:'신문산업', w:'high'}, {k:'방송산업', w:'high'}, {k:'매체분석', w:'mid'}, {k:'언론산업', w:'mid'}, {k:'미디어산업', w:'low'}, {k:'전통미디어', w:'low'}, {k:'방송사업', w:'mid'}],
+        '한국언론진흥재단 소식': [{k:'재단소식', w:'high'}, {k:'언론지원', w:'mid'}, {k:'재단사업', w:'high'}, {k:'언론진흥', w:'mid'}, {k:'지원프로그램', w:'low'}, {k:'언론발전', w:'low'}, {k:'재단활동', w:'mid'}],
+        '독자가 본 언론': [{k:'독자의견', w:'high'}, {k:'언론비평', w:'high'}, {k:'독자참여', w:'mid'}, {k:'시민의견', w:'mid'}, {k:'독자시각', w:'low'}, {k:'언론평가', w:'low'}, {k:'독자피드백', w:'mid'}],
+        '미디어비평': [{k:'미디어비평', w:'high'}, {k:'언론모니터링', w:'mid'}, {k:'미디어분석', w:'high'}, {k:'방송평가', w:'mid'}, {k:'언론윤리', w:'low'}, {k:'미디어개선', w:'low'}, {k:'품질관리', w:'mid'}],
+        '신방에서 알려주는': [{k:'방송정보', w:'high'}, {k:'방송가이드', w:'mid'}, {k:'시청가이드', w:'high'}, {k:'방송안내', w:'mid'}, {k:'프로그램소개', w:'low'}, {k:'방송뉴스', w:'low'}, {k:'방송현황', w:'mid'}],
+        '미디어·AI트렌드': [{k:'챗GPT', w:'high'}, {k:'AI활용법', w:'mid'}, {k:'디지털전환', w:'high'}, {k:'미디어기술', w:'mid'}, {k:'미래전략', w:'low'}, {k:'자동화', w:'low'}, {k:'데이터분석', w:'high'}],
+        '미디어 人사이드': [{k:'업계인터뷰', w:'high'}, {k:'성공비법', w:'high'}, {k:'리더의시선', w:'mid'}, {k:'인재영입', w:'mid'}, {k:'업계비하인드', w:'low'}, {k:'전문가칼럼', w:'low'}, {k:'취업성공', w:'mid'}],
+        '미디어 리뷰': [{k:'미디어서평', w:'high'}, {k:'콘텐츠리뷰', w:'mid'}, {k:'프로그램분석', w:'high'}, {k:'작품평가', w:'mid'}, {k:'미디어평론', w:'low'}, {k:'콘텐츠평가', w:'low'}, {k:'작품리뷰', w:'mid'}],
+        '글로벌 미디어 현장': [{k:'해외플랫폼', w:'high'}, {k:'글로벌트렌드', w:'high'}, {k:'외신번역', w:'low'}, {k:'미국시장', w:'mid'}, {k:'유럽동향', w:'low'}, {k:'아시아시장', w:'mid'}, {k:'해외인터뷰', w:'high'}],
+        '아이디어스': [{k:'혁신제품', w:'high'}, {k:'크리에이터', w:'mid'}, {k:'새로운시장', w:'high'}, {k:'Z세대트렌드', w:'high'}, {k:'창업스토리', w:'mid'}, {k:'기술사업화', w:'low'}, {k:'콘텐츠전략', w:'low'}]
+    };
+
+    const aiRecommendations = {
+        '커버스토리': [
+            { title: "논란의 숏폼 드라마, 10대와 50대 반응 극과 극 분석", tags: ['50대+ 관심', '10대 관심', '사회 이슈', '고시청률 예상'], insight: ["다루는 주제의 세대 간 격차 분석이 높은 공감대를 형성하여 폭넓은 연령층에게 주목받을 것으로 예상됩니다."] },
+            { title: "OTT 구독료 인상 이슈, 독점 콘텐츠 vs 가성비 선택은?", tags: ['전연령 관심', '여성 강세', '경제 이슈', '고시청률 예상'], insight: ["경제적 이슈가 결합되어 주부층(여성)과 콘텐츠 소비가 많은 전 연령층의 이목을 끌 것으로 분석됩니다."] }
+        ],
+        '빅카인즈': [
+            { title: "빅데이터로 분석한 2024년 가장 화제된 뉴스 TOP 100", tags: ['데이터 분석', '20대 선호', '남성 강세', '고시청률 예상'], insight: ["데이터 기반 분석에 관심이 높은 20-30대 남성층의 집중적인 관심이 예상됩니다."] },
+            { title: "AI가 예측하는 2025년 미디어 트렌드", tags: ['미래 예측', 'AI 활용', '전문가 관심'], insight: ["미래 예측과 AI 기술에 대한 관심이 높아 IT 업계와 미디어 전문가들의 높은 클릭률이 기대됩니다."] }
+        ],
+        '산업・정책': [
+            { title: "미디어 규제 완화 vs 강화, 업계 의견 분석", tags: ['40대 선호', '정책 심층', '남성 강세'], insight: ["정책 변화에 민감한 업계 종사자들의 필수 관심사로 높은 조회수가 예상됩니다."] },
+            { title: "OTT 플랫폼 의무편성, 국내 콘텐츠 산업에 미치는 영향", tags: ['산업 분석', '전문가 관심', '정책 이슈'], insight: ["콘텐츠 산업 관계자들의 실질적인 관심사로 전문성 있는 독자층 유입이 기대됩니다."] }
+        ],
+        '취재기·제작기': [
+            { title: "4K 다큐멘터리 제작 비하인드: 8개월간의 기록", tags: ['남성 강세', '기술/제작', '40대 선호'], insight: ["제작 과정의 기술적 디테일에 관심이 많은 남성 독자(40대)를 타겟으로 하여 전문적인 조회수 상승이 예상됩니다."] },
+            { title: "인기 웹드라마의 편집 노하우: 텐션을 높이는 컷 기법", tags: ['20대 선호', '콘텐츠 제작', '여성 강세', '기술 심층 분석'], insight: ["실제 유행하는 콘텐츠의 노하우를 다뤄 20대 여성 독자 및 콘텐츠 제작 지망생에게 높은 실용적 가치를 제공합니다."] }
+        ],
+        '기획연재': [
+            { title: "국내 미디어 기업 100년 역사 탐사 (1부: 방송의 시작)", tags: ['40대 선호', '50대+ 관심', '역사/인문', '남성 강세'], insight: ["인문학적 깊이가 있는 콘텐츠로, 역사와 배경 지식에 관심이 많은 중장년층 독자층에게 높은 만족도를 제공할 것입니다."] },
+            { title: "독자들이 묻고 전문가가 답하다: 미디어 미래 Q&A", tags: ['여성 강세', '30대 선호', '독자 참여', '고시청률 예상'], insight: ["독자 참여형 콘텐츠는 여성 독자층에게 특히 반응이 좋으며, 실질적인 미래 고민에 대한 답변을 제공하여 높은 클릭률이 예상됩니다."] }
+        ],
+        '지금 언론계에선': [
+            { title: "언론사 구독 모델 다양화, 성공 사례와 실패 사례", tags: ['업계 동향', '30대 선호', '경영 전략'], insight: ["미디어 업계 종사자와 경영진들의 높은 관심사로 실용적인 인사이트 제공이 가능합니다."] },
+            { title: "MZ세대 독자 확보 전략, 성공한 언론사들의 비밀", tags: ['MZ세대', '마케팅 전략', '20대 선호'], insight: ["젊은 독자층 확보에 고민이 많은 언론사 관계자들의 필수 콘텐츠로 높은 관심이 예상됩니다."] }
+        ],
+        '미디어포럼': [
+            { title: "AI 저널리즘 도입, 찬성 vs 반대 전문가 토론", tags: ['AI 이슈', '전문가 토론', '40대 선호'], insight: ["미디어 전문가들 사이에서 활발한 논의가 이뤄지는 주제로 높은 참여도가 예상됩니다."] },
+            { title: "플랫폼 미디어 책임론, 해외 사례 중심 세미나 현장", tags: ['글로벌 이슈', '정책 논의', '전문가 관심'], insight: ["국제적 이슈와 정책 논의에 관심이 높은 전문가층의 적극적인 참여가 기대됩니다."] }
+        ],
+        '미디어 월드 와이드': [
+            { title: "유럽 미디어 기업들의 AI 도입 현황과 시사점", tags: ['글로벌 트렌드', 'AI 동향', '40대 선호'], insight: ["해외 사례에 관심이 높은 업계 전문가들의 집중적인 관심이 예상됩니다."] },
+            { title: "미국 언론사들의 구독 모델 혁신 사례", tags: ['해외 사례', '비즈니스 모델', '경영 전략'], insight: ["새로운 비즈니스 모델 탐색에 관심이 많은 경영진과 기획자들의 높은 관심이 기대됩니다."] }
+        ],
+        '집중점검': [
+            { title: "방송통신 정책 개정안, 미디어 시장에 미치는 영향은?", tags: ['40대 선호', '50대+ 남성 강세', '정책 심층', '고시청률 예상'], insight: ["정책 변화에 민감한 업계 종사자 및 중장년층 남성 독자층의 필수 콘텐츠로, 전문성과 조회수 모두를 확보할 수 있습니다."] },
+            { title: "가짜 뉴스 판별법: AI 시대, 독자가 알아야 할 팩트체크 기술", tags: ['전연령 관심', '기술 심층 분석', 'AI 활용'], insight: ["사회적 중요도가 높은 주제로, 'AI' 키워드와 결합되어 전 연령층의 높은 관심을 유발합니다."] }
+        ],
+        '재단소식': [
+            { title: "2025년 한국언론진흥재단 신규 지원사업 발표", tags: ['재단 사업', '언론 지원', '업계 관련'], insight: ["언론업계 종사자들의 실질적인 관심사로 해당 업계의 높은 참여가 예상됩니다."] },
+            { title: "언론진흥재단 창립 20주년 기념 특별 프로그램", tags: ['기념 행사', '재단 역사', '언론 발전'], insight: ["재단의 역사와 언론 발전에 관심이 있는 업계 관계자들의 높은 관심이 기대됩니다."] }
+        ],
+        '미디어현장': [
+            { title: "퇴사 1년차 PD의 브이로그: 미디어 현장 실무의 현실", tags: ['20대 선호', '취업 준비생', '남성 강세'], insight: ["취업 준비생(20대)과 미디어 업계에 관심 있는 남성 독자를 위한 현실적인 콘텐츠로 높은 클릭률이 예상됩니다."] },
+            { title: "뉴스룸 24시: 속보와 팩트체크의 긴장감 넘치는 기록", tags: ['40대 선호', '남성 강세', '현장 취재', '기술 심층 분석'], insight: ["뉴스 본연의 기능에 충실한 현장 밀착형 기사로, 진중한 콘텐츠를 선호하는 40대 남성 독자층의 관심을 유도합니다."] }
+        ],
+        '테크': [
+            { title: "생성형 AI가 바꾸는 미디어 제작의 미래", tags: ['AI 기술', '미래 예측', '기술 혁신'], insight: ["AI 기술의 미디어 적용에 관심이 높은 기술 업계와 미디어 제작자들의 집중적인 관심이 예상됩니다."] },
+            { title: "블록체인 기반 저작권 관리 시스템 도입 사례", tags: ['블록체인', '저작권', '신기술'], insight: ["새로운 기술 도입에 관심이 높은 기술 전문가들과 콘텐츠 제작자들의 높은 관심이 기대됩니다."] }
+        ],
+        '카드뉴스': [
+            { title: "인터랙티브 카드뉴스 제작 가이드", tags: ['제작 기법', '인터랙티브', '실용 정보'], insight: ["카드뉴스 제작에 관심이 있는 콘텐츠 제작자들과 마케터들의 실용적인 관심이 예상됩니다."] },
+            { title: "AI 기반 개인 맞춤 카드뉴스의 효과 분석", tags: ['AI 활용', '개인화', '효과 분석'], insight: ["개인화 콘텐츠와 AI 기술에 관심이 높은 마케팅 전문가들의 집중적인 관심이 기대됩니다."] }
+        ],
+        '신문과방송': [
+            { title: "전통 미디어의 디지털 전환 성공 사례 분석", tags: ['디지털 전환', '전통 미디어', '변화 관리'], insight: ["전통 미디어의 변화에 관심이 높은 업계 관계자들의 실질적인 관심이 예상됩니다."] },
+            { title: "신문과 방송의 융합 미디어 전략", tags: ['융합 미디어', '전략 기획', '미래 전망'], insight: ["미디어 융합 전략에 관심이 있는 기획자들과 경영진의 높은 관심이 기대됩니다."] }
+        ],
+        '한국언론진흥재단 소식': [
+            { title: "언론진흥재단 미디어 교육 프로그램 확대 운영", tags: ['교육 프로그램', '언론 교육', '역량 강화'], insight: ["언론인 교육과 역량 강화에 관심이 있는 업계 종사자들의 적극적인 참여가 예상됩니다."] },
+            { title: "재단 지원 언론사 디지털 혁신 성과 발표", tags: ['디지털 혁신', '지원 성과', '성공 사례'], insight: ["디지털 혁신과 지원 사업 성과에 관심이 있는 언론사 관계자들의 높은 관심이 기대됩니다."] }
+        ],
+        '독자가 본 언론': [
+            { title: "독자 설문으로 본 2024년 가장 신뢰받은 언론사", tags: ['독자 조사', '언론 신뢰도', '설문 결과'], insight: ["언론의 신뢰성에 대한 사회적 관심이 높아 폭넓은 독자층의 관심을 끌 것으로 예상됩니다."] },
+            { title: "MZ세대가 뽑은 최고의 뉴스 포맷", tags: ['MZ세대', '뉴스 포맷', '젊은 독자'], insight: ["젊은 세대의 뉴스 소비 패턴에 관심이 높은 언론사와 마케터들의 관심이 집중될 것으로 예상됩니다."] }
+        ],
+        '미디어비평': [
+            { title: "2024년 방송 품질 평가 결과, 시청자 만족도 분석", tags: ['품질 평가', '시청자 조사', '전체 연령'], insight: ["방송 품질에 대한 객관적 평가 결과로 일반 시청자들의 높은 관심이 예상됩니다."] },
+            { title: "가짜뉴스 대응 체계 점검, 언론사별 현황", tags: ['언론 윤리', '팩트체크', '사회 이슈'], insight: ["언론의 신뢰성에 대한 사회적 관심이 높아 폭넓은 독자층의 관심을 끌 것으로 예상됩니다."] }
+        ],
+        '신방에서 알려주는': [
+            { title: "2025년 주목할 만한 신규 방송 프로그램 가이드", tags: ['방송 가이드', '신규 프로그램', '시청 정보'], insight: ["새로운 방송 프로그램에 관심이 높은 일반 시청자들의 적극적인 관심이 예상됩니다."] },
+            { title: "방송 시청률 분석으로 본 시청자 취향 변화", tags: ['시청률 분석', '시청자 취향', '방송 트렌드'], insight: ["방송 트렌드와 시청자 분석에 관심이 있는 방송업계 관계자들의 높은 관심이 기대됩니다."] }
+        ],
+        '미디어·AI트렌드': [
+            { title: "AI 기자가 쓴 기사, 독자 반응은? 실제 실험 결과", tags: ['20대 선호', '고시청률 예상', '기술 심층 분석', 'AI 활용'], insight: ["기술적 호기심: 'AI', '실험 결과' 등 호기심을 유발하는 소재로 미디어 트렌드에 민감한 20대와 IT 종사자의 클릭이 집중될 것으로 예상."] },
+            { title: "ChatGPT-5 활용, 방송 제작 효율 30% 높인 사례", tags: ['남성 강세', '40대 선호', '업계 전문가 관심', '기술 심층 분석'], insight: ["실무자 타겟: 구체적인 '방송 제작 효율' 사례를 다뤄 관련 업계 전문가(주로 40대 남성)의 실질적인 유입과 공유가 예상됨."] },
+            { title: "메타버스 뉴스룸의 현실과 한계", tags: ['신기술', '미래 미디어', '실험적 시도'], insight: ["메타버스와 미디어 융합에 관심 있는 기술 전문가들과 혁신적 콘텐츠를 선호하는 독자층의 관심을 유발합니다."] },
+            { title: "생성형 AI, 저작권 분쟁의 새로운 변곡점", tags: ['법률 이슈', '저작권', 'AI 윤리'], insight: ["AI 시대의 핵심 쟁점인 저작권 문제로, 법무팀과 콘텐츠 제작자들의 필수 관심사로 부상할 것으로 예상됩니다."] }
+        ],
+        '미디어 人사이드': [
+            { title: "MZ세대 5천명 인터뷰: 미디어 직업 가치관 변화 분석", tags: ['20대 선호', '30대 선호', '취업 트렌드', '고시청률 예상'], insight: ["고시청률 예상: 'MZ세대', '취업' 등 주요 관심 키워드가 포함되어 평균 조회수가 높은 카테고리 특성과 시너지를 낼 것으로 기대.", "독자층 집중: 20~30대 독자 비율이 카테고리 평균보다 높게 분석됨. 특히 25-29세 독자의 비율이 가장 높아 집중적인 반응 기대."] },
+            { title: "여성 리더의 성공 전략: 육아와 커리어 병행 비법", tags: ['여성 강세', '30대 선호', '40대 선호', '고시청률 예상'], insight: ["여성 강세: 이 카테고리는 여성 독자 비율이 남성 독자보다 1.4배 이상 높아 여성 친화적 주제가 효과적.", "타겟 명확화: 30-40대 기혼 여성의 커리어 고민에 대한 해답 제시로 해당 연령층의 폭발적 클릭률 예상."] }
+        ],
+        '미디어 리뷰': [
+            { title: "2024년 화제작 드라마 시리즈 종합 리뷰", tags: ['드라마 리뷰', '화제작 분석', '콘텐츠 평가'], insight: ["인기 드라마에 대한 전문적 리뷰로 콘텐츠에 관심이 높은 일반 시청자들의 관심이 집중될 것으로 예상됩니다."] },
+            { title: "독립 다큐멘터리의 숨겨진 명작들", tags: ['다큐멘터리', '독립 영화', '작품 발굴'], insight: ["깊이 있는 콘텐츠를 선호하는 문화 애호가들과 영상 전문가들의 높은 관심이 기대됩니다."] }
+        ],
+        '글로벌 미디어 현장': [
+            { title: "유럽의 '뉴스 유료화' 전략, 한국 시장 시사점", tags: ['40대 선호', '전문가 관심', '남성 강세', '고시청률 예상'], insight: ["해외 사례 분석은 전문성과 인사이트를 중요시하는 40대 이상 남성 독자층에게 특히 매력적인 소재입니다."] },
+            { title: "아시아 숏폼 시장 전쟁: 중국 vs 동남아 플랫폼 비교 분석", tags: ['20대 선호', '글로벌 트렌드', '기술 심층 분석'], insight: ["가장 빠르게 변화하는 아시아 시장의 비교 분석은 글로벌 트렌드에 관심 있는 20대 독자층의 관심을 유발합니다."] }
+        ],
+        '아이디어스': [
+            { title: "틱톡보다 빠른 '숏폼 커머스' 성공법칙 심층 분석", tags: ['20대 선호', '여성 강세', '혁신제품', '기술 심층 분석'], insight: ["추천 적합 이유: 이 소재는 고시청률 핵심 키워드인 '혁신제품', 'Z세대 트렌드'에 직결되어 시너지를 창출하며, 데이터 분석 결과 특히 20대 여성 독자층의 관심이 가장 높게 나타나 해당 타겟층의 폭발적인 유입을 유도할 것입니다."] },
+            { title: "크리에이터 이코노미, 2025년 전망과 수익 모델", tags: ['20대 선호', '남성 강세', '미래 예측', '고시청률 예상'], insight: ["높은 잠재력: 해당 소재는 카테고리 평균 조회수를 상회할 것으로 예상되며, '남성 강세' 지표와 '20대 선호' 지표가 동시에 높게 나타남."] },
+            { title: "1인 미디어 창업 성공사례: 월 수익 1억 달성 비법", tags: ['창업 정보', '수익 모델', '성공 사례'], insight: ["구체적인 수익 창출 방법에 관심이 높은 예비 창업자들과 1인 미디어 운영자들의 집중적인 관심을 끌 것으로 예상됩니다."] }
+        ]
+    };
+
+    // --- Core Data/Utility Functions (데이터 분석 함수는 V32와 동일하게 유지) ---
+    function parseCSV(csv) {
+        const lines = csv.trim().split('\n');
+        const headers = lines[0].split(',');
+        const data = [];
+        for (let i = 1; i < lines.length; i++) {
+            const values = lines[i].split(',');
+            if (values.length === headers.length) {
+                let row = {};
+                for (let j = 0; j < headers.length; j++) {
+                    const header = headers[j].trim();
+                    let value = values[j].trim();
+                    if (['avg_views', 'article_count', 'male_ratio', 'female_ratio', '전체', '0-12', '13-18', '19-24', '25-29', '30-34', '35-39', '40-44', '45-49', '50-54', '55-59', '60-'].includes(header)) {
+                        row[header] = parseFloat(value) || 0;
+                    } else {
+                        row[header] = value;
+                    }
+                }
+                data.push(row);
+            }
+        }
+        return data;
+    }
+
+    function getPreferenceTags(row) {
+        const tags = [];
+        const mainAgeKeys = ['19-24', '25-29', '30-34', '35-39', '40-44', '45-49', '50-54', '55-59', '60-'];
+        const maleRatio = row.male_ratio;
+        const femaleRatio = row.female_ratio;
+        if (femaleRatio > maleRatio * 1.5) {
+            tags.push({ text: '여성 강세', class: 'tag-female', priority: 2 });
+        } else if (maleRatio > femaleRatio * 1.5) {
+            tags.push({ text: '남성 강세', class: 'tag-male', priority: 2 });
+        } else {
+             tags.push({ text: '성별 편차 적음', class: 'tag-male', priority: 3 }); 
+        }
+
+        let maxAgeRatio = 0;
+        let mainAgeGroupKey = '';
+        mainAgeKeys.forEach(key => {
+            if (row[key] > maxAgeRatio) {
+                maxAgeRatio = row[key];
+                mainAgeGroupKey = key;
+            }
+        });
+        
+        if (mainAgeGroupKey) {
+            let ageTag = '';
+            let ageClass = '';
+            if (['19-24', '25-29'].includes(mainAgeGroupKey)) { ageTag = '20대 선호'; ageClass = 'tag-20s'; } 
+            else if (['30-34', '35-39'].includes(mainAgeGroupKey)) { ageTag = '30대 선호'; ageClass = 'tag-30s'; } 
+            else if (['40-44', '45-49'].includes(mainAgeGroupKey)) { ageTag = '40대 선호'; ageClass = 'tag-40s'; } 
+            else if (['50-54', '55-59', '60-'].includes(mainAgeGroupKey)) { ageTag = '50대+ 관심'; ageClass = 'tag-50s-plus'; }
+            if (ageTag) tags.push({ text: ageTag, class: ageClass, priority: 1 }); 
+        }
+        
+        if (row.avg_views > 350) {
+             tags.push({ text: '고시청률 예상', class: 'tag-high-view', priority: 0 }); 
+        }
+
+        return tags;
+    }
+
+    function getDetailedAgeInfo(row) {
+        const ageLabels = {
+            '19-24': '19-24', '25-29': '25-29', '30-34': '30-34', '35-39': '35-39',
+            '40-44': '40-44', '45-49': '45-49', '50-54': '50-54', '55-59': '55-59', '60-': '60+'
+        };
+        const mainAgeKeys = Object.keys(ageLabels);
+        
+        let maxAgeRatio = 0;
+        let mainAgeGroupKey = '';
+        mainAgeKeys.forEach(key => {
+            if (row[key] > maxAgeRatio) {
+                maxAgeRatio = row[key];
+                mainAgeGroupKey = key;
+            }
+        });
+
+        if (!mainAgeGroupKey) return null;
+
+        const mainAgeLabel = ageLabels[mainAgeGroupKey]; 
+        const maleRatio = row.male_ratio;
+        const femaleRatio = row.female_ratio;
+        
+        return {
+            mainAgeLabel: mainAgeLabel,
+            maxAgeRatio: maxAgeRatio,
+            maleRatio: maleRatio,
+            femaleRatio: femaleRatio
+        };
+    }
+
+    // 원본 데이터 초기화
+    const originalData = parseCSV(csvData);
+    
+    // 23개 고정 카테고리를 위한 상세 가상 데이터 생성
+    const categoryData = [
+        {
+            category: "커버스토리",
+            avg_views: 567.53,
+            article_count: 254,
+            keywords: "미디어혁신,디지털전환,언론개혁,뉴스포맷,독자참여,콘텐츠변화,플랫폼진화,저널리즘,트렌드분석",
+            keyword_counts: "89,76,65,58,52,47,41,38,32",
+            male_ratio: 0.48, female_ratio: 0.52,
+            age_10s: 0.12, age_20s: 0.28, age_30s: 0.32, age_40s: 0.18, age_50s: 0.08, age_60s: 0.02,
+            insight: "커버스토리 분야에서는 전통 미디어의 디지털 전환이 가속화되고 있으며, 독자 참여형 콘텐츠와 인터랙티브 저널리즘이 새로운 트렌드로 부상하고 있습니다.",
+            trending_news: "커버스토리 특집 기획의 새로운 방향성|독자 맞춤형 심층 보도 증가|미디어 브랜딩 전략 변화|스토리텔링 기법 혁신 동향"
+        },
+        {
+            category: "빅카인즈",
+            avg_views: 520.28,
+            article_count: 89,
+            keywords: "빅데이터,데이터분석,AI활용,정보검색,트렌드추적,언론빅데이터,뉴스분석,키워드분석,데이터저널리즘",
+            keyword_counts: "95,83,71,67,59,54,48,42,36",
+            male_ratio: 0.62, female_ratio: 0.38,
+            age_10s: 0.08, age_20s: 0.35, age_30s: 0.38, age_40s: 0.15, age_50s: 0.04, age_60s: 0.00,
+            insight: "빅카인즈를 통한 데이터 기반 저널리즘이 확산되면서, 뉴스 소비 패턴 분석과 여론 동향 파악에 새로운 패러다임이 형성되고 있습니다.",
+            trending_news: "AI 기반 뉴스 분석 도구 활용 증가|데이터 저널리즘 교육 프로그램 확대|빅데이터 활용한 여론 분석 고도화|뉴스 추천 알고리즘 개선 동향"
+        },
+        {
+            category: "산업・정책",
+            avg_views: 445.67,
+            article_count: 127,
+            keywords: "미디어정책,방송정책,언론규제,디지털정책,콘텐츠산업,OTT정책,플랫폼규제,저작권정책,방송법개정",
+            keyword_counts: "78,69,63,57,51,46,40,37,31",
+            male_ratio: 0.56, female_ratio: 0.44,
+            age_10s: 0.05, age_20s: 0.18, age_30s: 0.35, age_40s: 0.28, age_50s: 0.12, age_60s: 0.02,
+            insight: "미디어 산업 정책 분야에서는 OTT 플랫폼 규제와 디지털 콘텐츠 산업 진흥을 위한 정책적 논의가 활발히 진행되고 있습니다.",
+            trending_news: "OTT 플랫폼 의무편성 정책 논의|콘텐츠 산업 진흥 방안 발표|미디어 다양성 정책 개선안|디지털 플랫폼 과세 방안 검토"
+        },
+        {
+            category: "취재기·제작기",
+            avg_views: 425.96,
+            article_count: 205,
+            keywords: "취재노하우,제작과정,현장스토리,기자경험,프로그램제작,다큐제작,방송제작,취재윤리,제작기법",
+            keyword_counts: "72,64,58,53,48,43,39,35,29",
+            male_ratio: 0.51, female_ratio: 0.49,
+            age_10s: 0.15, age_20s: 0.32, age_30s: 0.28, age_40s: 0.18, age_50s: 0.06, age_60s: 0.01,
+            insight: "취재와 제작 현장에서는 디지털 도구 활용이 증가하고 있으며, 협업 중심의 제작 환경과 데이터 기반 취재 방법론이 확산되고 있습니다.",
+            trending_news: "현장 취재진의 디지털 도구 활용법|다큐멘터리 제작 신기법 소개|데이터 취재 방법론 혁신|원격 제작 시스템 도입 사례"
+        },
+        {
+            category: "기획연재",
+            keywords: "심층기획,연재기사,특별기획,장기프로젝트,기획취재,시리즈물,탐사보도,연속기획,주제기획",
+            keyword_counts: "68,61,55,50,45,41,37,33,28",
+            male_ratio: 0.47, female_ratio: 0.53,
+            age_10s: 0.09, age_20s: 0.24, age_30s: 0.34, age_40s: 0.22, age_50s: 0.09, age_60s: 0.02,
+            insight: "기획연재 분야에서는 멀티미디어 활용과 독자 참여형 콘텐츠가 증가하며, 장기적 관점의 심층 보도가 주목받고 있습니다.",
+            trending_news: "시민 참여형 기획 보도 증가|멀티미디어 활용 연재물 인기|사회 이슈 심층 분석 시리즈|독자 피드백 반영 기획 운영"
+        },
+        {
+            category: "지금 언론계에선",
+            keywords: "언론계동향,미디어트렌드,업계소식,언론계이슈,미디어현황,언론인동향,업계변화,언론계뉴스,미디어업계",
+            keyword_counts: "85,74,66,59,53,47,42,38,33",
+            male_ratio: 0.53, female_ratio: 0.47,
+            age_10s: 0.07, age_20s: 0.26, age_30s: 0.31, age_40s: 0.24, age_50s: 0.10, age_60s: 0.02,
+            insight: "언론계 전반에서는 디지털 전환 가속화와 함께 새로운 수익 모델 탐색, 젊은 독자층 확보를 위한 다양한 시도가 이어지고 있습니다.",
+            trending_news: "언론사 디지털 구독 모델 다양화|MZ세대 독자 확보 전략|언론인 재교육 프로그램 확대|미디어 스타트업 투자 동향"
+        },
+        {
+            category: "미디어포럼",
+            keywords: "미디어토론,포럼세미나,학술회의,미디어컨퍼런스,전문가토론,미디어세미나,업계포럼,미디어심포지엄,토론회",
+            keyword_counts: "79,68,62,56,50,45,40,36,31",
+            male_ratio: 0.58, female_ratio: 0.42,
+            age_10s: 0.04, age_20s: 0.19, age_30s: 0.32, age_40s: 0.28, age_50s: 0.14, age_60s: 0.03,
+            insight: "미디어 포럼에서는 AI와 미디어의 융합, 플랫폼 경제와 저널리즘의 관계, 미디어 윤리 등이 주요 논의 주제로 다뤄지고 있습니다.",
+            trending_news: "AI 저널리즘 활용 방안 논의|플랫폼 미디어 책임론 토론|미디어 다양성 증진 방안 세미나|디지털 미디어 윤리 포럼 개최"
+        },
+        {
+            category: "미디어 월드 와이드",
+            keywords: "해외미디어,글로벌미디어,국제미디어,해외언론,세계미디어동향,글로벌트렌드,해외사례,국제언론계,글로벌뉴스",
+            keyword_counts: "73,65,58,52,47,42,38,34,29",
+            male_ratio: 0.52, female_ratio: 0.48,
+            age_10s: 0.11, age_20s: 0.29, age_30s: 0.33, age_40s: 0.19, age_50s: 0.07, age_60s: 0.01,
+            insight: "글로벌 미디어 환경에서는 스트리밍 플랫폼의 확산과 팩트체킹 강화, 기후변화 보도 등이 공통적인 트렌드로 나타나고 있습니다.",
+            trending_news: "해외 OTT 플랫폼 경쟁 심화|글로벌 팩트체킹 네트워크 확대|기후 저널리즘 국제 협력|해외 미디어 AI 도입 사례"
+        },
+        {
+            category: "집중점검",
+            keywords: "미디어분석,심층점검,현황분석,이슈점검,미디어진단,상황점검,문제점분석,개선방안,모니터링",
+            keyword_counts: "76,67,60,54,49,44,39,35,30",
+            male_ratio: 0.55, female_ratio: 0.45,
+            age_10s: 0.06, age_20s: 0.21, age_30s: 0.36, age_40s: 0.25, age_50s: 0.10, age_60s: 0.02,
+            insight: "미디어 집중점검에서는 허위정보 대응 체계, 언론의 공정성 확보, 디지털 플랫폼의 책임 등이 주요 검토 사항으로 부각되고 있습니다.",
+            trending_news: "허위정보 대응 체계 점검|언론 공정성 모니터링 강화|플랫폼 알고리즘 투명성 검토|미디어 다양성 현황 진단"
+        },
+        {
+            category: "재단소식",
+            keywords: "언론진흥재단,재단사업,언론지원,미디어교육,언론연구,재단프로그램,언론발전,미디어진흥,재단활동",
+            keyword_counts: "82,71,64,57,51,46,41,37,32",
+            male_ratio: 0.49, female_ratio: 0.51,
+            age_10s: 0.08, age_20s: 0.23, age_30s: 0.30, age_40s: 0.26, age_50s: 0.11, age_60s: 0.02,
+            insight: "언론진흥재단에서는 디지털 미디어 교육 확대, 지역 언론 지원 강화, 국제 미디어 교류 프로그램 등을 통해 언론 발전을 도모하고 있습니다.",
+            trending_news: "디지털 미디어 교육 프로그램 확대|지역 언론사 지원 사업 강화|국제 미디어 교류 프로그램 운영|언론인 연수 과정 다양화"
+        },
+        {
+            category: "미디어현장",
+            keywords: "현장취재,미디어제작현장,방송현장,편집실,뉴스룸,제작진,현장기자,생방송,미디어워크플로우",
+            keyword_counts: "70,63,57,51,46,41,37,33,28",
+            male_ratio: 0.50, female_ratio: 0.50,
+            age_10s: 0.13, age_20s: 0.31, age_30s: 0.29, age_40s: 0.20, age_50s: 0.06, age_60s: 0.01,
+            insight: "미디어 제작 현장에서는 원격 제작 시스템 도입과 AI 기반 편집 도구 활용이 확산되면서 제작 효율성이 크게 향상되고 있습니다.",
+            trending_news: "원격 뉴스 제작 시스템 도입|AI 편집 도구 활용 증가|모바일 기반 현장 중계 확대|클라우드 기반 협업 시스템 구축"
+        },
+        {
+            category: "테크",
+            keywords: "미디어테크,방송기술,AI미디어,VR기술,스트리밍기술,클라우드방송,자동화기술,미디어혁신기술,디지털기술",
+            keyword_counts: "91,79,68,61,55,49,44,39,34",
+            male_ratio: 0.67, female_ratio: 0.33,
+            age_10s: 0.16, age_20s: 0.38, age_30s: 0.31, age_40s: 0.12, age_50s: 0.03, age_60s: 0.00,
+            insight: "미디어 기술 분야에서는 생성형 AI의 콘텐츠 제작 활용, 메타버스 기반 방송, 실시간 언어 번역 등의 혁신 기술이 주목받고 있습니다.",
+            trending_news: "생성형 AI 콘텐츠 제작 도구 발전|메타버스 방송 플랫폼 확산|실시간 다국어 번역 기술 적용|블록체인 기반 저작권 관리 시스템"
+        },
+        {
+            category: "카드뉴스",
+            keywords: "인포그래픽,비주얼뉴스,카드형콘텐츠,모바일뉴스,시각화뉴스,SNS콘텐츠,그래픽뉴스,웹툰뉴스,인터랙티브",
+            keyword_counts: "74,66,59,53,48,43,38,34,29",
+            male_ratio: 0.43, female_ratio: 0.57,
+            age_10s: 0.22, age_20s: 0.35, age_30s: 0.26, age_40s: 0.13, age_50s: 0.04, age_60s: 0.00,
+            insight: "카드뉴스는 MZ세대의 주요 뉴스 소비 채널로 자리잡았으며, 인터랙티브 요소와 개인화된 콘텐츠 제공이 새로운 트렌드로 부상하고 있습니다.",
+            trending_news: "인터랙티브 카드뉴스 증가|AI 기반 개인 맞춤 카드뉴스|동영상 결합 카드뉴스 인기|음성 지원 카드뉴스 등장"
+        },
+        {
+            category: "신문과방송",
+            keywords: "신문방송,전통미디어,매체융합,크로스미디어,미디어컨버전스,통합뉴스룸,멀티플랫폼,매체간협력,융합저널리즘",
+            keyword_counts: "77,68,61,55,50,45,40,36,31",
+            male_ratio: 0.54, female_ratio: 0.46,
+            age_10s: 0.05, age_20s: 0.18, age_30s: 0.28, age_40s: 0.31, age_50s: 0.15, age_60s: 0.03,
+            insight: "신문과 방송의 경계가 허물어지면서 통합 뉴스룸 운영과 멀티플랫폼 콘텐츠 제작이 미디어 업계의 새로운 표준으로 자리잡고 있습니다.",
+            trending_news: "통합 뉴스룸 운영 확산|크로스미디어 콘텐츠 제작 증가|디지털 퍼스트 전략 도입|독자 참여형 뉴스 포맷 개발"
+        },
+        {
+            category: "한국언론진흥재단 소식",
+            keywords: "언론진흥재단소식,재단공지,언론지원사업,미디어교육사업,연구사업,국제교류,언론발전기금,재단운영,언론진흥",
+            keyword_counts: "86,75,67,60,54,49,44,39,34",
+            male_ratio: 0.51, female_ratio: 0.49,
+            age_10s: 0.07, age_20s: 0.22, age_30s: 0.29, age_40s: 0.27, age_50s: 0.13, age_60s: 0.02,
+            insight: "한국언론진흥재단은 디지털 전환 시대에 맞춘 언론인 역량 강화와 지역 언론 생태계 활성화를 위한 다양한 지원 사업을 확대하고 있습니다.",
+            trending_news: "2024년 언론지원사업 성과 발표|지역언론 디지털전환 지원 확대|언론인 재교육 프로그램 다양화|국제미디어교류 프로그램 강화"
+        },
+        {
+            category: "독자가 본 언론",
+            keywords: "독자의견,언론비판,미디어모니터링,독자참여,언론신뢰도,미디어리터러시,독자권익,언론개선,독자평가",
+            keyword_counts: "69,62,56,50,45,40,36,32,27",
+            male_ratio: 0.46, female_ratio: 0.54,
+            age_10s: 0.10, age_20s: 0.27, age_30s: 0.32, age_40s: 0.22, age_50s: 0.08, age_60s: 0.01,
+            insight: "독자들의 언론에 대한 기대는 더욱 높아지고 있으며, 투명성과 책임감 있는 보도에 대한 요구가 강화되고 있습니다.",
+            trending_news: "독자 참여형 팩트체킹 확산|언론사 투명성 보고서 공개|독자 의견 반영 시스템 개선|미디어 리터러시 교육 확대"
+        },
+        {
+            category: "미디어비평",
+            keywords: "언론비평,미디어비판,저널리즘비평,언론윤리,미디어분석,보도비평,언론개선,미디어평가,비판적사고",
+            keyword_counts: "71,64,58,52,47,42,37,33,28",
+            male_ratio: 0.57, female_ratio: 0.43,
+            age_10s: 0.06, age_20s: 0.19, age_30s: 0.33, age_40s: 0.28, age_50s: 0.12, age_60s: 0.02,
+            insight: "미디어 비평 영역에서는 AI 저널리즘의 윤리적 이슈, 플랫폼 알고리즘의 편향성, 가짜뉴스 대응 등이 주요 비평 대상으로 부각되고 있습니다.",
+            trending_news: "AI 저널리즘 윤리 가이드라인 논의|플랫폼 알고리즘 편향성 비판|가짜뉴스 대응 체계 평가|언론의 사회적 책임 재조명"
+        },
+        {
+            category: "신방에서 알려주는",
+            keywords: "미디어팁,방송노하우,언론가이드,미디어정보,방송정보,언론상식,미디어교육,실용정보,언론용어",
+            keyword_counts: "65,58,52,47,42,38,34,30,25",
+            male_ratio: 0.48, female_ratio: 0.52,
+            age_10s: 0.18, age_20s: 0.33, age_30s: 0.27, age_40s: 0.16, age_50s: 0.05, age_60s: 0.01,
+            insight: "미디어 실용 정보 제공을 통해 일반 시민들의 미디어 이해도를 높이고, 비판적 미디어 소비 능력 향상에 기여하고 있습니다.",
+            trending_news: "미디어 리터러시 기초 교육|뉴스 소비 가이드라인 제공|SNS 정보 검증 방법 안내|디지털 시대 언론 이해하기"
+        },
+        {
+            category: "미디어·AI트렌드",
+            keywords: "AI저널리즘,챗봇뉴스,자동화뉴스,AI편집,머신러닝,딥러닝미디어,AI콘텐츠,인공지능방송,스마트미디어",
+            keyword_counts: "93,81,72,65,58,52,47,42,37",
+            male_ratio: 0.64, female_ratio: 0.36,
+            age_10s: 0.14, age_20s: 0.36, age_30s: 0.34, age_40s: 0.13, age_50s: 0.03, age_60s: 0.00,
+            insight: "AI와 미디어의 융합이 가속화되면서 개인화된 뉴스 추천, 실시간 팩트체킹, 자동 번역 등의 기술이 저널리즘 현장에 본격 도입되고 있습니다.",
+            trending_news: "생성형 AI 기사 작성 도구 도입|AI 기반 개인화 뉴스 서비스|실시간 AI 팩트체킹 시스템|음성 AI 아나운서 활용 확대"
+        },
+        {
+            category: "미디어 人사이드",
+            keywords: "언론인인터뷰,미디어인물,언론계인사,방송인스토리,저널리스트,미디어리더,언론인동정,미디어인재,언론계소식",
+            keyword_counts: "67,60,54,49,44,39,35,31,26",
+            male_ratio: 0.53, female_ratio: 0.47,
+            age_10s: 0.08, age_20s: 0.25, age_30s: 0.30, age_40s: 0.24, age_50s: 0.11, age_60s: 0.02,
+            insight: "미디어 업계 인사들의 혁신적 시도와 젊은 언론인들의 도전 정신이 업계 전반의 변화를 이끌어가는 원동력으로 작용하고 있습니다.",
+            trending_news: "신진 언론인 혁신 사례 조명|미디어 리더십 변화 동향|언론계 세대교체 현황|디지털 네이티브 기자들의 활약"
+        },
+        {
+            category: "미디어 리뷰",
+            keywords: "콘텐츠리뷰,프로그램평가,미디어작품,방송리뷰,다큐멘터리,드라마리뷰,예능분석,뉴스프로그램,미디어비평",
+            keyword_counts: "72,65,59,53,48,43,38,34,29",
+            male_ratio: 0.45, female_ratio: 0.55,
+            age_10s: 0.19, age_20s: 0.34, age_30s: 0.28, age_40s: 0.15, age_50s: 0.04, age_60s: 0.00,
+            insight: "미디어 콘텐츠 리뷰 영역에서는 시청자 참여형 평가와 데이터 기반 분석이 결합되어 더욱 객관적이고 다각적인 평가가 이루어지고 있습니다.",
+            trending_news: "시청자 참여형 프로그램 평가|데이터 기반 콘텐츠 분석|글로벌 OTT 콘텐츠 리뷰|AI 활용 시청 패턴 분석"
+        },
+        {
+            category: "글로벌 미디어 현장",
+            keywords: "해외특파원,국제뉴스,글로벌이슈,해외방송,국제미디어,세계언론,글로벌저널리즘,해외미디어동향,국제보도",
+            keyword_counts: "75,68,62,56,50,45,40,36,31",
+            male_ratio: 0.56, female_ratio: 0.44,
+            age_10s: 0.07, age_20s: 0.24, age_30s: 0.35, age_40s: 0.23, age_50s: 0.09, age_60s: 0.02,
+            insight: "글로벌 미디어 현장에서는 기후변화, 팬데믹, 지정학적 갈등 등 전 지구적 이슈에 대한 협력적 보도와 다각적 관점 제시가 중요해지고 있습니다.",
+            trending_news: "기후변화 국제 공동 보도|팩트체킹 글로벌 네트워크|다국적 탐사보도 협력|실시간 글로벌 뉴스 공유"
+        },
+        {
+            category: "아이디어스",
+            keywords: "창의적아이디어,미디어혁신,새로운시도,실험적콘텐츠,혁신프로젝트,창작아이디어,미디어실험,아이디어공모,창의기획",
+            keyword_counts: "63,57,51,46,41,37,33,29,24",
+            male_ratio: 0.49, female_ratio: 0.51,
+            age_10s: 0.21, age_20s: 0.37, age_30s: 0.26, age_40s: 0.13, age_50s: 0.03, age_60s: 0.00,
+            insight: "미디어 아이디어 영역에서는 젊은 크리에이터들의 실험적 시도와 기술 융합형 콘텐츠가 새로운 미디어 트렌드를 선도하고 있습니다.",
+            trending_news: "크리에이터 아이디어 공모전|실험적 미디어 프로젝트|융합형 콘텐츠 개발|청년 미디어 창업 지원"
+        }
+    ];
+    
+    // 기존 데이터와 가상 데이터 결합
+    const allData = [...originalData, ...categoryData];
+    
+    const summaryPanel = document.getElementById('summary-panel');
+    const detailPanel = document.getElementById('detail-panel');
+    const categoryBtnsDiv = document.getElementById('category-btns');
+    const loadingSpinnerArea = document.getElementById('loading-spinner-area');
+
+    // **[V32 수정]** 워드 클라우드 중앙 배치 로직 강화
+    function isOverlapping(rect1, rect2, margin = 3) { 
+        return rect1.left < rect2.right + margin &&
+               rect1.right > rect2.left - margin &&
+               rect1.top < rect2.bottom + margin &&
+               rect1.bottom > rect2.top - margin;
+    }
+
+    function placeKeywords(keywords, listContainer) { 
+        if (!listContainer || !listContainer.parentElement) { return; }
+
+        listContainer.innerHTML = '';
+        const placedRects = [];
+        const containerRect = listContainer.parentElement.getBoundingClientRect();
+        
+        // 키워드 리스트의 영역 (헤더 55px 제외)
+        const keywordListAreaHeight = listContainer.offsetHeight; // calc(100% - 75px)
+        const keywordListAreaWidth = listContainer.offsetWidth; // 100%
+        
+        // 중앙 좌표
+        const centerX = keywordListAreaWidth / 2;
+        const centerY = keywordListAreaHeight / 2;
+
+        if (keywordListAreaWidth <= 0 || keywordListAreaHeight <= 0) {
+            // 안전 모드: 인라인 리스트로 표시
+            listContainer.style.position = 'static';
+            listContainer.style.height = 'auto';
+            listContainer.innerHTML = keywords.map(k => 
+                `<li class="keyword-item kw-${k.w}" style="position: static; display: inline-block; margin-right: 5px; opacity: 1; transform: none; font-size: 1em; padding: 5px 10px; color: ${TEXT_DARK}; background-color: #EEE; border: 1px solid #DDD;">${k.k}</li>`
+            ).join('');
+            return;
+        }
+
+        const sortedKeywords = [...keywords].sort((a, b) => {
+            const sizeMap = { 'high': 3, 'mid': 2, 'low': 1 };
+            return sizeMap[b.w] - sizeMap[a.w];
+        });
+
+        function measureKeywordSize(keyword, weightClass) {
+            const tempDiv = document.createElement('li');
+            tempDiv.className = `keyword-item kw-${weightClass}`;
+            tempDiv.textContent = keyword;
+            tempDiv.style.position = 'absolute';
+            tempDiv.style.visibility = 'hidden';
+            // 미리 -50% translate를 적용하여 정확한 크기를 측정 (없으면 왼쪽 상단 기준 크기가 측정됨)
+            tempDiv.style.transform = `translate(-50%, -50%)`; 
+            listContainer.appendChild(tempDiv); 
+            const rect = tempDiv.getBoundingClientRect();
+            listContainer.removeChild(tempDiv);
+            return { width: rect.width, height: rect.height };
+        }
+        
+        const keywordSizes = sortedKeywords.map(k => ({
+            ...k,
+            ...measureKeywordSize(k.k, k.w)
+        }));
+        
+        // 키워드 배치
+        keywordSizes.forEach(k => {
+            const listItem = document.createElement('li');
+            listItem.className = `keyword-item kw-${k.w}`;
+            listItem.textContent = k.k;
+            listItem.style.opacity = 0; 
+            listContainer.appendChild(listItem);
+            
+            let maxAttempts = 150; // 시도 횟수 증가
+            let placed = false;
+            let currentRadius = 0; 
+            let angle = 0;
+
+            // 중앙에서 바깥으로 나선형 탐색
+            for (let attempt = 0; attempt < maxAttempts && !placed; attempt++) {
+                
+                // 황금 각도 나선 계산 (중앙 집중 배치에 유리)
+                angle = attempt * 137.5; 
+                currentRadius += (k.w === 'high' ? 0.3 : k.w === 'mid' ? 0.5 : 0.8);
+
+                // 중앙 기준의 상대적 위치
+                const randomX = centerX + currentRadius * Math.cos(angle * Math.PI / 180); 
+                const randomY = centerY + currentRadius * Math.sin(angle * Math.PI / 180);
+
+                const rotate = Math.floor(Math.random() * 8) - 4; 
+                
+                // 예상 위치 (키워드의 중심이 randomX, randomY에 온다고 가정)
+                const expectedRect = {
+                    left: randomX - (k.width / 2),
+                    right: randomX + (k.width / 2),
+                    top: randomY - (k.height / 2),
+                    bottom: randomY + (k.height / 2)
+                };
+
+                let overlaps = placedRects.some(existingRect => isOverlapping(expectedRect, existingRect, 3)); 
+                
+                // 경계 체크 (5px 여백)
+                const isOutOfBound = expectedRect.left < 5 || expectedRect.right > keywordListAreaWidth - 5 ||
+                                     expectedRect.top < 5 || expectedRect.bottom > keywordListAreaHeight - 5;
+
+
+                if (!overlaps && !isOutOfBound) {
+                    // CSS 위치 설정 (top/left는 키워드 요소의 왼쪽 상단 기준)
+                    listItem.style.left = `${randomX}px`; 
+                    listItem.style.top = `${randomY}px`; 
+                    // **중앙 정렬 핵심:** translate(-50%, -50%)로 키워드 중심을 left/top 위치에 맞춤
+                    listItem.style.transform = `translate(-50%, -50%) rotate(${rotate}deg)`; 
+                    
+                    placedRects.push(expectedRect);
+                    listItem.style.opacity = 1; 
+                    placed = true;
+                }
+            }
+            if (!placed) {
+                 listItem.style.display = 'none'; 
+            }
+        });
+    }
+
+    // Insight Toggle 함수 (V32: Primary Blue)
+    window.toggleInsight = function(category, index, buttonElement) {
+        const targetId = `insight-${category.replace(/\s/g, '-')}-${index}`;
+        const targetElement = document.getElementById(targetId);
+        
+        if (!targetElement) return;
+
+        const isActive = targetElement.style.display === 'block';
+
+        // 모든 인사이트 패널 초기화 (하나만 열리도록)
+        document.querySelectorAll('.material-insight').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.insight-btn').forEach(btn => {
+            btn.textContent = '인사이트 보기';
+            btn.style.backgroundColor = PRIMARY_COLOR;
+            btn.style.color = '#ffffff';
+        });
+
+        if (!isActive) {
+            targetElement.style.display = 'block';
+            buttonElement.textContent = '인사이트 닫기';
+            buttonElement.style.backgroundColor = SECONDARY_COLOR; // 활성 색상 변경
+        } 
+    }
+
+
+    // Detail HTML 생성 함수 (V32 반영)
+    function generateDetailHtml(row) {
+        const maleRatio = row.male_ratio;
+        const femaleRatio = row.female_ratio;
+        const totalRatio = maleRatio + femaleRatio;
+
+        const malePercent = totalRatio > 0 ? (maleRatio / totalRatio * 100) : 50;
+        const femalePercent = totalRatio > 0 ? (femaleRatio / totalRatio * 100) : 50;
+        
+        const recommendations = aiRecommendations[row.category] || [];
+        const ageInfo = getDetailedAgeInfo(row);
+        const escapedCategory = row.category.replace(/'/g, "\\'").replace(/\s/g, '-'); 
+
+        let recommendationsHtml = recommendations.map((rec, index) => {
+            const allTags = getPreferenceTags(row).concat(rec.tags.map(t => {
+                let tagClass = '';
+                if (t.includes('기술') || t.includes('AI') || t.includes('심층')) tagClass = 'tag-tech';
+                return { text: t, class: tagClass, priority: (t.includes('고시청률')) ? 0 : (t.includes('선호') || t.includes('강세')) ? 1 : 2 };
+            }));
+
+            const uniqueTags = Array.from(new Set(allTags.map(JSON.stringify))).map(JSON.parse);
+            uniqueTags.sort((a, b) => a.priority - b.priority || a.text.length - b.text.length);
+
+            const keyTags = uniqueTags.slice(0, 4); 
+            
+            const keyTagsHtml = keyTags.map(tag => 
+                `<span class="material-tag key-tag ${tag.class}">${tag.text}</span>`
+            ).join('');
+
+            const insightListHtml = rec.insight ? 
+                rec.insight.map(i => {
+                    const isStrong = i.startsWith('AI 분석의 심층적 이유:') || i.startsWith('신문이 다룰 수 있는 심층 토픽 및 논쟁거리:');
+                    return isStrong ? `<strong>${i}</strong>` : `<p>${i}</p>`;
+                }).join('') : 
+                '<p>제공할 수 있는 상세 인사이트가 없습니다.</p>';
+
+
+            const onclickHandler = `toggleInsight('${row.category}', ${index}, this)`;
+
+            return `
+                <div class="ai-material-item">
+                    <div class="material-header">
+                        <div class="material-title"><i class="fas fa-lightbulb" style="color:${PRIMARY_COLOR}; margin-right: 10px;"></i>${rec.title}</div>
+                        <button class="insight-btn" data-target="insight-${escapedCategory}-${index}" onclick="${onclickHandler}">
+                            인사이트 보기
+                        </button>
+                    </div>
+                    <div class="material-tags">
+                        ${keyTagsHtml}
+                    </div>
+                    <div class="material-insight" id="insight-${escapedCategory}-${index}" style="display: none;">
+                        <strong>AI 추천 적합 이유 (인사이트)</strong>
+                        ${insightListHtml}
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        const keywords = categoryKeywords[row.category] || [];
+        
+        return `
+            <div class="panel-header">
+                <h2><i class="fas fa-magnifying-glass-chart"></i><strong>${row.category}</strong> 심층 분석</h2>
+                <button class="back-btn" onclick="filterData('all')">
+                    <i class="fas fa-arrow-left"></i> 전체 요약 보기
+                </button>
+            </div>
+            
+            <div class="detail-content">
+                <div class="detail-metrics-group">
+                    <div class="detail-metric-item">
+                        <div class="detail-metric-label"><i class="fas fa-eye"></i> 평균 조회수</div>
+                        <div class="detail-metric-value">${row.avg_views.toFixed(0)}</div>
+                        <div class="detail-metric-subtext">Views (카테고리 평균)</div>
+                    </div>
+                    <div class="detail-metric-item">
+                        <div class="detail-metric-label"><i class="fas fa-file-lines"></i> 총 발행 기사 수</div>
+                        <div class="detail-metric-value" style="color: ${TEXT_DARK};">${row.article_count}</div>
+                        <div class="detail-metric-subtext">Articles (분석 기간 합산)</div>
+                    </div>
+                    
+                    ${ageInfo ? `
+                    <div class="detail-metric-item">
+                        <div class="detail-metric-label"><i class="fas fa-users"></i> 최대 관심 연령대 (${ageInfo.mainAgeLabel})</div>
+                        <div class="detail-metric-value" style="color: ${TEXT_DARK}; font-size: 2.0em;">${ageInfo.maxAgeRatio.toFixed(1)}%</div>
+                        <div class="detail-metric-subtext">전체 독자 중 해당 연령대 비율</div>
+                    </div>
+                    ` : ''}
+                    
+                    <div class="detail-metric-item">
+                        <div class="detail-metric-label" style="font-weight: 700;"><i class="fas fa-venus-mars"></i> 독자 성별 비율 (M vs F)</div>
+                        <div class="ratio-chart-container">
+                            <div class="ratio-chart" style="--male-percent: ${malePercent.toFixed(1)}%; 
+                                background: conic-gradient(${MALE_COLOR} 0%, ${MALE_COLOR} ${malePercent.toFixed(1)}%, ${FEMALE_COLOR} ${malePercent.toFixed(1)}%, ${FEMALE_COLOR} 100%);">
+                            </div>
+                        </div>
+                        <div class="gender-ratio-value">
+                            <span style="color: ${MALE_COLOR}; font-weight: 700;">남성 ${malePercent.toFixed(1)}%</span> | 
+                            <span style="color: ${FEMALE_COLOR}; font-weight: 700;">여성 ${femalePercent.toFixed(1)}%</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="detail-keyword-section">
+                    <h3><i class="fas fa-cloud"></i> 핵심 토픽 키워드 시각화 (워드 클라우드)</h3>
+                    <ul class="keyword-list" id="keyword-list-${escapedCategory}">
+                        </ul>
+                    <p class="keyword-note" style="position: absolute; bottom: 10px; left: 30px; color: var(--text-light); font-size: 0.8em; font-weight: 500;">
+                        * 크기가 클수록 독자 반응이 좋은 핵심 키워드입니다. (중앙 집중 배치)
+                    </p>
+                </div>
+            </div>
+            
+            <div class="ai-recommendation-section">
+                <h3><i class="fas fa-brain"></i> AI 추천 뉴스 소재 및 인사이트</h3>
+                ${recommendationsHtml}
+            </div>
+        `;
+    }
+
+    // Summary HTML 반환 함수 (기존 + 새로운 기능 통합)
+    function generateSummaryHtml(data) {
+        // CSV 데이터만 필터링 (avg_views 속성이 있는 데이터만)
+        const csvOnlyData = data.filter(row => row.avg_views !== undefined && row.avg_views !== null);
+        
+        if (csvOnlyData.length === 0) {
+            return `
+                <div class="panel-header">
+                    <h2><i class="fas fa-chart-pie"></i> 전체 데이터 요약</h2>
+                </div>
+                <div style="padding: 40px; text-align: center;">
+                    <p style="color: ${TEXT_LIGHT};">데이터를 불러오는 중입니다...</p>
+                </div>
+            `;
+        }
+        
+        const totalAvgViews = csvOnlyData.reduce((sum, row) => sum + (row.avg_views || 0), 0) / csvOnlyData.length;
+        const totalArticleCount = csvOnlyData.reduce((sum, row) => sum + (row.article_count || 0), 0);
+        const totalMaleRatio = csvOnlyData.reduce((sum, row) => sum + (row.male_ratio || 0), 0);
+        const totalFemaleRatio = csvOnlyData.reduce((sum, row) => sum + (row.female_ratio || 0), 0);
+        const totalOverallRatio = totalMaleRatio + totalFemaleRatio;
+        
+        const avgMalePercent = totalOverallRatio > 0 ? (totalMaleRatio / totalOverallRatio) * 100 : 50;
+        const avgFemalePercent = totalOverallRatio > 0 ? (totalFemaleRatio / totalOverallRatio) * 100 : 50;
+
+        const sortedData = [...csvOnlyData].sort((a, b) => (b.avg_views || 0) - (a.avg_views || 0));
+        const maxViews = sortedData[0] ? (sortedData[0].avg_views || 1) : 1;
+        const topCategory = sortedData[0] ? sortedData[0].category : 'N/A';
+        
+        // 하이라이트 카드 HTML (기존 유지)
+        const highlightsHtml = `
+            <div class="summary-highlights">
+                <div class="highlight-card">
+                    <i class="fas fa-newspaper"></i>
+                    <div class="highlight-label">총 발행 기사</div>
+                    <div class="highlight-value">${totalArticleCount.toLocaleString()}</div>
+                    <div class="highlight-subtext">2024년 1월 ~ 6월</div>
+                </div>
+                <div class="highlight-card" style="background: linear-gradient(135deg, #43A047 0%, #66BB6A 100%);">
+                    <i class="fas fa-eye"></i>
+                    <div class="highlight-label">평균 조회수</div>
+                    <div class="highlight-value">${totalAvgViews.toFixed(0)}</div>
+                    <div class="highlight-subtext">전체 카테고리 평균</div>
+                </div>
+                <div class="highlight-card" style="background: linear-gradient(135deg, #FB8C00 0%, #FFA726 100%);">
+                    <i class="fas fa-trophy"></i>
+                    <div class="highlight-label">최고 성과 카테고리</div>
+                    <div class="highlight-value" style="font-size: 1.8em;">${topCategory}</div>
+                    <div class="highlight-subtext">${maxViews.toFixed(0)} Views</div>
+                </div>
+                <div class="highlight-card" style="background: linear-gradient(135deg, #E53935 0%, #EF5350 100%);">
+                    <i class="fas fa-chart-line"></i>
+                    <div class="highlight-label">총 카테고리 수</div>
+                    <div class="highlight-value">${data.length}</div>
+                    <div class="highlight-subtext">다양한 주제 영역</div>
+                </div>
+            </div>
+        `;
+        
+        // 순위 차트 HTML (상위 6개 표시)
+        let rankChartBodyHtml = sortedData.slice(0, 6).map((row, index) => {
+            const avgViews = row.avg_views || 0;
+            const percentage = maxViews > 0 ? (avgViews / maxViews) * 100 : 0;
+            const isTop3 = index < 3;
+            const barColor = isTop3 ? PRIMARY_COLOR : SECONDARY_COLOR;
+            const rankIcon = isTop3 ? 
+                `<span style="color: ${PRIMARY_COLOR}; font-family: 'Noto Sans KR', sans-serif; font-size: 1.1em; font-weight: 900; margin-right: 8px;">${index + 1}</span>` : 
+                `<span style="color: ${TEXT_LIGHT}; font-family: 'Noto Sans KR', sans-serif; font-size: 1.0em; margin-right: 8px;">${index + 1}</span>`;
+
+            return `
+                <div class="chart-item">
+                    <div class="chart-label" style="font-size: 1.0em; font-weight: 500; color: ${TEXT_DARK}; display: flex; align-items: center;">${rankIcon} ${row.category || 'Unknown'}</div>
+                    <div class="bar-wrapper">
+                        <div class="bar-fill" style="width: ${percentage.toFixed(2)}%; background-color: ${barColor};">
+                        </div>
+                        <span class="bar-value" style="color: ${TEXT_DARK};">${avgViews.toFixed(0)} Views</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        
+        return `
+            <div class="panel-header">
+                <h2><i class="fas fa-chart-pie"></i> 전체 데이터 요약 및 실시간 트렌드</h2>
+            </div>
+            
+            ${highlightsHtml}
+            
+            <!-- 기존 통계 그리드 -->
+            <div class="summary-grid" style="margin-bottom: 40px;">
+                <div class="summary-stats">
+                    <div class="stat-item detail-metric-item">
+                        <div class="detail-metric-label"><i class="fas fa-earth-americas"></i> 전체 평균 조회수</div>
+                        <div class="detail-metric-value">${isNaN(totalAvgViews) ? '0' : totalAvgViews.toFixed(1)}</div>
+                        <div class="detail-metric-subtext">Views (모든 기사 평균)</div>
+                    </div>
+                    <div class="stat-item detail-metric-item">
+                        <div class="detail-metric-label"><i class="fas fa-clipboard-list"></i> 전체 발행 기사 수</div>
+                        <div class="detail-metric-value" style="color: ${TEXT_DARK};">${isNaN(totalArticleCount) ? '0' : totalArticleCount}</div>
+                        <div class="detail-metric-subtext">Articles (분석 기간 총합)</div>
+                    </div>
+                    
+                    <div class="stat-item detail-metric-item">
+                        <div class="detail-metric-label" style="font-weight: 700;"><i class="fas fa-globe"></i> 전체 독자 성별 비율 (M vs F)</div>
+                        <div class="ratio-chart-container">
+                            <div class="ratio-chart" style="--male-percent: ${isNaN(avgMalePercent) ? '50' : avgMalePercent.toFixed(1)}%; 
+                                background: conic-gradient(${MALE_COLOR} 0%, ${MALE_COLOR} ${isNaN(avgMalePercent) ? '50' : avgMalePercent.toFixed(1)}%, ${FEMALE_COLOR} ${isNaN(avgMalePercent) ? '50' : avgMalePercent.toFixed(1)}%, ${FEMALE_COLOR} 100%);">
+                            </div>
+                        </div>
+                        <div class="gender-ratio-value">
+                            <span style="color: ${MALE_COLOR}; font-weight: 700;">남성 ${isNaN(avgMalePercent) ? '50' : avgMalePercent.toFixed(1)}%</span> | 
+                            <span style="color: ${FEMALE_COLOR}; font-weight: 700;">여성 ${isNaN(avgFemalePercent) ? '50' : avgFemalePercent.toFixed(1)}%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rank-chart-container">
+                    <h3><i class="fas fa-trophy"></i> 평균 조회수 기준 카테고리 순위 TOP 6</h3>
+                    <div id="rank-chart-body">
+                        ${rankChartBodyHtml}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 새로운 시간대 필터 섹션 -->
+            <div style="margin-top: 50px; padding-top: 40px; border-top: 3px solid #E0E0E0;">
+                <h3 style="font-size: 1.8em; font-weight: 700; margin-bottom: 25px; color: ${TEXT_DARK};">
+                    <i class="fas fa-fire"></i> 실시간 맞춤 뉴스
+                </h3>
+                
+                <!-- 필터 그룹 (한 줄로 배치) -->
+                <div style="margin-bottom: 30px; display: flex; gap: 15px; align-items: center; flex-wrap: wrap; padding: 20px; background: #f8f9fa; border-radius: 12px;">
+                    <!-- 기간 필터 -->
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <span style="font-size: 0.9em; color: ${TEXT_LIGHT}; font-weight: 600; white-space: nowrap;">
+                            <i class="fas fa-clock"></i> 기간
+                        </span>
+                        <button class="filter-chip active" data-filter-type="time" data-filter-value="today" onclick="toggleFilter(this, 'time', 'today')">
+                            오늘
+                        </button>
+                        <button class="filter-chip" data-filter-type="time" data-filter-value="week" onclick="toggleFilter(this, 'time', 'week')">
+                            일주일
+                        </button>
+                        <button class="filter-chip" data-filter-type="time" data-filter-value="month" onclick="toggleFilter(this, 'time', 'month')">
+                            한달
+                        </button>
+                    </div>
+                    
+                    <div style="width: 1px; height: 30px; background: #ddd;"></div>
+                    
+                    <!-- 성별 필터 -->
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <span style="font-size: 0.9em; color: ${TEXT_LIGHT}; font-weight: 600; white-space: nowrap;">
+                            <i class="fas fa-venus-mars"></i> 성별
+                        </span>
+                        <button class="filter-chip" data-filter-type="gender" data-filter-value="male" onclick="toggleFilter(this, 'gender', 'male')">
+                            <i class="fas fa-mars"></i> 남성
+                        </button>
+                        <button class="filter-chip" data-filter-type="gender" data-filter-value="female" onclick="toggleFilter(this, 'gender', 'female')">
+                            <i class="fas fa-venus"></i> 여성
+                        </button>
+                    </div>
+                    
+                    <div style="width: 1px; height: 30px; background: #ddd;"></div>
+                    
+                    <!-- 연령대 필터 -->
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <span style="font-size: 0.9em; color: ${TEXT_LIGHT}; font-weight: 600; white-space: nowrap;">
+                            <i class="fas fa-users"></i> 연령대
+                        </span>
+                        <button class="filter-chip" data-filter-type="age" data-filter-value="10대" onclick="toggleFilter(this, 'age', '10대')">
+                            10대
+                        </button>
+                        <button class="filter-chip" data-filter-type="age" data-filter-value="20대" onclick="toggleFilter(this, 'age', '20대')">
+                            20대
+                        </button>
+                        <button class="filter-chip" data-filter-type="age" data-filter-value="30대" onclick="toggleFilter(this, 'age', '30대')">
+                            30대
+                        </button>
+                        <button class="filter-chip" data-filter-type="age" data-filter-value="40대" onclick="toggleFilter(this, 'age', '40대')">
+                            40대
+                        </button>
+                        <button class="filter-chip" data-filter-type="age" data-filter-value="50대이상" onclick="toggleFilter(this, 'age', '50대+')">
+                            50대+
+                        </button>
+                    </div>
+                    
+                    <div style="width: 1px; height: 30px; background: #ddd;"></div>
+                    
+                    <!-- 초기화 버튼 -->
+                    <button onclick="resetFilters()" style="background: white; border: 2px solid #ddd; padding: 8px 16px; border-radius: 20px; cursor: pointer; font-size: 0.9em; color: ${TEXT_DARK}; font-weight: 600; white-space: nowrap; transition: all 0.2s;">
+                        <i class="fas fa-redo"></i> 초기화
+                    </button>
+                </div>
+                
+                <!-- 트렌딩 뉴스 리스트 -->
+                <div id="trending-news-container">
+                    ${generateFilteredNews()}
+                </div>
+            </div>
+        `;
+    }
+    
+    // 트렌딩 뉴스 생성 함수
+    function generateTrendingNews(timeFilter) {
+        const news = trendingNews[timeFilter] || trendingNews['today'];
+        
+        return `
+            <div style="background: white; border-radius: 12px; padding: 25px; box-shadow: var(--shadow-strong);">
+                <h4 style="font-size: 1.3em; margin-bottom: 20px; color: ${PRIMARY_COLOR};">
+                    <i class="fas fa-fire-alt"></i> 인기 뉴스
+                </h4>
+                ${news.map((item, index) => `
+                    <div style="padding: 15px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 15px; transition: background 0.2s;" 
+                         onmouseover="this.style.background='#f8f9fa'" 
+                         onmouseout="this.style.background='white'">
+                        <div style="font-size: 1.5em; font-weight: 900; color: ${index < 3 ? PRIMARY_COLOR : '#999'}; min-width: 30px;">
+                            ${index + 1}
+                        </div>
+                        <div style="flex: 1;">
+                            <div style="font-weight: 700; font-size: 1.05em; margin-bottom: 5px; color: ${TEXT_DARK};">
+                                ${item.title}
+                            </div>
+                            <div style="display: flex; gap: 10px; align-items: center; font-size: 0.85em; color: ${TEXT_LIGHT};">
+                                <span style="background: #E8F0FE; color: ${PRIMARY_COLOR}; padding: 2px 8px; border-radius: 10px; font-weight: 500;">
+                                    ${item.category}
+                                </span>
+                                <span><i class="fas fa-eye"></i> ${item.views.toLocaleString()}</span>
+                                <span><i class="fas fa-clock"></i> ${item.time}</span>
+                            </div>
+                            <div style="margin-top: 8px; display: flex; gap: 5px;">
+                                ${item.keywords.map(kw => `
+                                    <span style="background: #f0f0f0; color: #666; padding: 3px 8px; border-radius: 8px; font-size: 0.75em;">
+                                        #${kw}
+                                    </span>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    }
+    
+    // 필터링된 뉴스 생성 함수
+    function generateFilteredNews() {
+        const activeFilters = window.activeNewsFilters || { time: 'today', gender: [], age: [] };
+        
+        let newsItems = [];
+        
+        // 시간대별 뉴스 가져오기
+        const timeNews = trendingNews[activeFilters.time] || trendingNews['today'];
+        newsItems = [...timeNews];
+        
+        // 성별 필터링
+        if (activeFilters.gender.length > 0) {
+            activeFilters.gender.forEach(gender => {
+                const genderNews = genderInterests[gender]?.topNews || [];
+                newsItems = newsItems.concat(genderNews.map(item => ({
+                    ...item,
+                    time: '추천',
+                    keywords: genderInterests[gender].keywords.slice(0, 3)
+                })));
+            });
+        }
+        
+        // 연령대 필터링
+        if (activeFilters.age.length > 0) {
+            activeFilters.age.forEach(age => {
+                const ageNews = ageInterests[age]?.topNews || [];
+                newsItems = newsItems.concat(ageNews.map(item => ({
+                    ...item,
+                    time: '추천',
+                    keywords: ageInterests[age].keywords.slice(0, 3)
+                })));
+            });
+        }
+        
+        // 중복 제거 (제목 기준)
+        const uniqueNews = [];
+        const seenTitles = new Set();
+        newsItems.forEach(item => {
+            if (!seenTitles.has(item.title)) {
+                seenTitles.add(item.title);
+                uniqueNews.push(item);
+            }
+        });
+        
+        // 조회수 기준 정렬
+        uniqueNews.sort((a, b) => b.views - a.views);
+        
+        return `
+            <div style="background: white; border-radius: 12px; padding: 25px; box-shadow: var(--shadow-strong);">
+                <h4 style="font-size: 1.3em; margin-bottom: 20px; color: ${PRIMARY_COLOR};">
+                    <i class="fas fa-fire-alt"></i> 맞춤 뉴스 (${uniqueNews.length}개)
+                </h4>
+                ${uniqueNews.slice(0, 10).map((item, index) => `
+                    <div style="padding: 15px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 15px; transition: background 0.2s;" 
+                         onmouseover="this.style.background='#f8f9fa'" 
+                         onmouseout="this.style.background='white'">
+                        <div style="font-size: 1.5em; font-weight: 900; color: ${index < 3 ? PRIMARY_COLOR : '#999'}; min-width: 30px;">
+                            ${index + 1}
+                        </div>
+                        <div style="flex: 1;">
+                            <div style="font-weight: 700; font-size: 1.05em; margin-bottom: 5px; color: ${TEXT_DARK};">
+                                ${item.title}
+                            </div>
+                            <div style="display: flex; gap: 10px; align-items: center; font-size: 0.85em; color: ${TEXT_LIGHT}; flex-wrap: wrap;">
+                                <span style="background: #E8F0FE; color: ${PRIMARY_COLOR}; padding: 2px 8px; border-radius: 10px; font-weight: 500;">
+                                    ${item.category}
+                                </span>
+                                <span><i class="fas fa-eye"></i> ${item.views.toLocaleString()}</span>
+                                <span><i class="fas fa-clock"></i> ${item.time}</span>
+                            </div>
+                            ${item.keywords ? `
+                                <div style="margin-top: 8px; display: flex; gap: 5px; flex-wrap: wrap;">
+                                    ${item.keywords.map(kw => `
+                                        <span style="background: #f0f0f0; color: #666; padding: 3px 8px; border-radius: 8px; font-size: 0.75em;">
+                                            #${kw}
+                                        </span>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    }
+    
+    // 성별 관심사 생성 함수
+    function generateGenderInterest(gender) {
+        const data = genderInterests[gender];
+        const genderLabel = gender === 'male' ? '남성 관심' : '여성 관심';
+        const genderIcon = gender === 'male' ? 'fa-mars' : 'fa-venus';
+        const genderColor = gender === 'male' ? MALE_COLOR : FEMALE_COLOR;
+        
+        return `
+            <div style="background: white; border-radius: 12px; padding: 25px; box-shadow: var(--shadow-strong); border-top: 4px solid ${genderColor};">
+                <h4 style="font-size: 1.2em; margin-bottom: 15px; color: ${genderColor};">
+                    <i class="fas ${genderIcon}"></i> ${genderLabel}
+                </h4>
+                
+                <!-- 관심 키워드 -->
+                <div style="margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px;">
+                    <div style="font-size: 0.9em; color: ${TEXT_LIGHT}; margin-bottom: 10px; font-weight: 600;">
+                        <i class="fas fa-hashtag"></i> 인기 키워드
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                        ${data.keywords.map(kw => `
+                            <span style="background: ${genderColor}; color: white; padding: 6px 12px; border-radius: 15px; font-size: 0.85em; font-weight: 500;">
+                                ${kw}
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+                
+                <!-- TOP 뉴스 -->
+                <div>
+                    <div style="font-size: 0.9em; color: ${TEXT_LIGHT}; margin-bottom: 12px; font-weight: 600;">
+                        <i class="fas fa-star"></i> 인기 뉴스 TOP 3
+                    </div>
+                    ${data.topNews.map((news, idx) => `
+                        <div style="padding: 12px; margin-bottom: 10px; background: #f8f9fa; border-radius: 8px; border-left: 3px solid ${genderColor};">
+                            <div style="font-weight: 600; font-size: 0.95em; margin-bottom: 5px; color: ${TEXT_DARK};">
+                                ${idx + 1}. ${news.title}
+                            </div>
+                            <div style="font-size: 0.8em; color: ${TEXT_LIGHT};">
+                                <i class="fas fa-eye"></i> ${news.views.toLocaleString()} views · ${news.category}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+    
+    // 연령대별 관심사 생성 함수
+    function generateAgeInterest(ageGroup) {
+        const data = ageInterests[ageGroup];
+        const ageColors = {
+            '10대': '#E91E63',
+            '20대': '#9C27B0',
+            '30대': '#3F51B5',
+            '40대': '#009688',
+            '50대이상': '#FF5722'
+        };
+        const ageColor = ageColors[ageGroup] || PRIMARY_COLOR;
+        
+        return `
+            <div style="background: white; border-radius: 12px; padding: 20px; box-shadow: var(--shadow-strong); border-top: 4px solid ${ageColor};">
+                <h4 style="font-size: 1.1em; margin-bottom: 15px; color: ${ageColor}; font-weight: 700;">
+                    <i class="fas fa-user-tag"></i> ${ageGroup}
+                </h4>
+                
+                <!-- 관심 키워드 클라우드 -->
+                <div style="margin-bottom: 15px; padding: 12px; background: linear-gradient(135deg, ${ageColor}15, ${ageColor}05); border-radius: 8px;">
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;">
+                        ${data.keywords.slice(0, 5).map((kw, idx) => `
+                            <span style="background: ${ageColor}; color: white; padding: 5px 10px; border-radius: 12px; font-size: ${0.75 + (5-idx)*0.05}em; font-weight: 600;">
+                                ${kw}
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+                
+                <!-- TOP 뉴스 -->
+                ${data.topNews.slice(0, 2).map((news, idx) => `
+                    <div style="padding: 10px; margin-bottom: 8px; background: #f8f9fa; border-radius: 6px; font-size: 0.9em;">
+                        <div style="font-weight: 600; margin-bottom: 3px; color: ${TEXT_DARK};">
+                            ${news.title}
+                        </div>
+                        <div style="font-size: 0.85em; color: ${TEXT_LIGHT};">
+                            <i class="fas fa-eye"></i> ${news.views.toLocaleString()}
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    }
+
+    // --- Panel Rendering Logic ---
+    function renderSummaryPanel(data) {
+        try {
+            loadingSpinnerArea.style.display = 'none';
+            const htmlContent = generateSummaryHtml(data);
+            summaryPanel.innerHTML = htmlContent;
+            summaryPanel.style.display = 'block'; 
+            detailPanel.style.display = 'none'; 
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (error) {
+            loadingSpinnerArea.style.display = 'none';
+            summaryPanel.innerHTML = `
+                <div style="padding: 40px; text-align: center;">
+                    <h2 style="color: #E53935; margin-bottom: 20px;">⚠️ 전체 요약 로딩 에러</h2>
+                    <p style="color: #666;">데이터 로딩 중 오류가 발생했습니다.</p>
+                </div>
+            `;
+            summaryPanel.style.display = 'block';
+            detailPanel.style.display = 'none';
+        }
+    }
+
+    function renderDetailPanel(row) {
+        loadingSpinnerArea.style.display = 'none';
+        detailPanel.innerHTML = generateDetailHtml(row);
+        detailPanel.style.display = 'block'; 
+        summaryPanel.style.display = 'none'; 
+        
+        setTimeout(() => {
+            const escapedCategory = row.category.replace(/'/g, "\\'").replace(/\s/g, '-'); 
+            const keywordListContainer = document.getElementById(`keyword-list-${escapedCategory}`);
+            if (keywordListContainer) {
+                placeKeywords(categoryKeywords[row.category] || [], keywordListContainer);
+            }
+        }, 200); 
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+
+    // --- Initialization and Filtering Logic ---
+    
+    function createCategoryButtons() {
+        // 24개 고정 카테고리 목록
+        const fixedCategories = [
+            "전체 요약",
+            "커버스토리", 
+            "빅카인즈",
+            "산업・정책",
+            "취재기·제작기",
+            "기획연재",
+            "지금 언론계에선",
+            "미디어포럼",
+            "미디어 월드 와이드",
+            "집중점검",
+            "재단소식",
+            "미디어현장",
+            "테크",
+            "카드뉴스",
+            "신문과방송",
+            "한국언론진흥재단 소식",
+            "독자가 본 언론",
+            "미디어비평",
+            "신방에서 알려주는",
+            "미디어·AI트렌드",
+            "미디어 人사이드",
+            "미디어 리뷰",
+            "글로벌 미디어 현장",
+            "아이디어스"
+        ];
+        
+        categoryBtnsDiv.innerHTML = ''; 
+
+        // 24개 카테고리 버튼들 생성
+        fixedCategories.forEach((category, index) => {
+            const button = document.createElement('button');
+            button.textContent = category;
+            button.classList.add('category-btn');
+            
+            // 첫 번째 버튼(전체요약)을 기본 활성화
+            if (index === 0) {
+                button.classList.add('active');
+                button.setAttribute('onclick', "filterData('all')");
+                button.setAttribute('data-category', 'all');
+            } else {
+                const escapedCategory = category.replace(/'/g, "\\'"); 
+                button.setAttribute('onclick', `filterData('${escapedCategory}')`);
+                button.setAttribute('data-category', category);
+            }
+            
+            categoryBtnsDiv.appendChild(button);
+        });
+    }
+
+    window.filterData = function(category) {
+        document.querySelectorAll('.category-btn').forEach(btn => btn.classList.remove('active'));
+        
+        const clickedButton = document.querySelector(`.category-btn[data-category="${category}"]`);
+        if (clickedButton) {
+            clickedButton.classList.add('active');
+        }
+
+
+        if (category === 'all') {
+            console.log('전체 요약 패널 렌더링 시작');
+            renderSummaryPanel(allData);
+        } else {
+            const row = allData.find(r => r.category === category);
+            if (row) {
+                console.log('상세 패널 렌더링:', row.category);
+                renderDetailPanel(row);
+            } else {
+                console.log('카테고리를 찾을 수 없음, 전체 요약으로 전환');
+                renderSummaryPanel(allData); 
+            }
+        }
+    }
+    
+    // 시간 필터 변경 함수 (기존 - 사용 안 함)
+    window.changeTimeFilter = function(timeFilter) {
+        console.log('시간 필터 변경:', timeFilter);
+        
+        // 버튼 활성화 상태 변경
+        document.querySelectorAll('.time-filter-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        document.querySelector(`.time-filter-btn[data-time="${timeFilter}"]`)?.classList.add('active');
+        
+        // 트렌딩 뉴스 업데이트
+        const container = document.getElementById('trending-news-container');
+        if (container) {
+            container.innerHTML = generateTrendingNews(timeFilter);
+        }
+    }
+    
+    // 필터 상태 저장
+    window.activeNewsFilters = {
+        time: 'today',
+        gender: [],
+        age: []
+    };
+    
+    // 필터 토글 함수 (중복 선택 가능)
+    window.toggleFilter = function(button, filterType, filterValue) {
+        console.log('필터 토글:', filterType, filterValue);
+        
+        if (filterType === 'time') {
+            // 시간대는 단일 선택
+            document.querySelectorAll('.filter-chip[data-filter-type="time"]').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            button.classList.add('active');
+            window.activeNewsFilters.time = filterValue;
+        } else {
+            // 성별과 연령대는 중복 선택 가능
+            button.classList.toggle('active');
+            
+            if (filterType === 'gender') {
+                const index = window.activeNewsFilters.gender.indexOf(filterValue);
+                if (index > -1) {
+                    window.activeNewsFilters.gender.splice(index, 1);
+                } else {
+                    window.activeNewsFilters.gender.push(filterValue);
+                }
+            } else if (filterType === 'age') {
+                const index = window.activeNewsFilters.age.indexOf(filterValue);
+                if (index > -1) {
+                    window.activeNewsFilters.age.splice(index, 1);
+                } else {
+                    window.activeNewsFilters.age.push(filterValue);
+                }
+            }
+        }
+        
+        // 뉴스 리스트 업데이트
+        updateFilteredNews();
+    }
+    
+    // 필터 초기화 함수
+    window.resetFilters = function() {
+        console.log('필터 초기화');
+        
+        window.activeNewsFilters = {
+            time: 'today',
+            gender: [],
+            age: []
+        };
+        
+        // 모든 필터 버튼 초기화
+        document.querySelectorAll('.filter-chip').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        
+        // 시간대 'today' 활성화
+        document.querySelector('.filter-chip[data-filter-value="today"]')?.classList.add('active');
+        
+        // 뉴스 리스트 업데이트
+        updateFilteredNews();
+    }
+    
+    // 필터링된 뉴스 업데이트
+    function updateFilteredNews() {
+        const container = document.getElementById('trending-news-container');
+        if (container) {
+            container.innerHTML = generateFilteredNews();
+        }
+    }
+
+    function safeInitialize() {
+        console.log('=== safeInitialize 시작 ===');
+        try {
+            console.log('카테고리 버튼 생성 중...');
+            createCategoryButtons();
+            console.log('카테고리 버튼 생성 완료');
+            
+            console.log('전체 요약 데이터 렌더링 시작...');
+            // **V32 수정: 초기 로딩 시 '전체 요약'이 바로 표시되도록 명시적으로 호출 (강화)**
+            window.filterData('all'); 
+            console.log('초기화 완료!');
+            
+        } catch (e) {
+            console.error("JavaScript Initialization Failed. Switching to Safe Output Mode.", e);
+            console.error("에러 상세:", e.message);
+            console.error("스택:", e.stack);
+            
+            loadingSpinnerArea.style.display = 'none';
+
+            summaryPanel.innerHTML = `
+                <div class="dashboard-panel" style="display: block; border-top: 3px solid ${FEMALE_COLOR};">
+                    ${generateSummaryHtml(allData)}
+                    <p style="text-align: center; color: ${FEMALE_COLOR}; margin-top: 20px; font-weight: 700;">
+                        **경고: JavaScript 기능 제한으로 인해 버튼 상호작용 및 상세 분석 화면을 볼 수 없습니다. **
+                    </p>
+                </div>
+            `;
+            summaryPanel.style.display = 'block';
+            detailPanel.style.display = 'none';
+            categoryBtnsDiv.innerHTML = `<p style="text-align: center; color: var(--text-light);">* 버튼 기능 비활성화 상태</p>`;
+        }
+    }
+
+    // Initial load
+    console.log('페이지 로드 완료, 초기화 시작...');
+    safeInitialize();
+    
+</script>
+
+</body>
+</html>
